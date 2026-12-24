@@ -1,0 +1,46 @@
+/* The Help button and its window (js/help.js) */
+.head-help { background: var(--glow); border-color: var(--glow); color: var(--dusk); font-weight: 700; }
+.head-help:hover { background: #ffd9b3; border-color: #ffd9b3; }
+
+.help-box {
+  width: min(620px, calc(100vw - 24px)); max-height: min(760px, calc(100vh - 24px)); max-height: min(760px, calc(100dvh - 24px));
+  padding: 0; border: 0; border-radius: 24px; overflow: hidden; color-scheme: dark;
+  background: var(--plum); color: var(--cream); font-family: var(--font-sans); box-shadow: 0 24px 70px rgba(24,10,30,.6);
+}
+.help-box[open] { display: flex; flex-direction: column; }
+.help-box::backdrop { background: rgba(24,10,30,.62); }
+.help-box :focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+.help-head { display: flex; align-items: center; gap: 14px; padding: 18px 18px 14px 24px; }
+.help-head h2 { flex: 1; margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; outline: none; }
+.help-close { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255,246,228,.14); color: var(--cream); font-size: 18px; font-weight: 700; }
+.help-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 24px 24px; }
+
+.help-found { display: grid; gap: 10px; margin-bottom: 18px; }
+.help-found-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px; border-radius: 16px; background: var(--glow); color: var(--dusk); }
+.help-found-row p { margin: 0; font-size: 18px; }
+.help-found-row .retro-btn { background: var(--dusk); border-color: var(--dusk); color: var(--cream); }
+
+.help-list { display: grid; gap: 8px; }
+.help-topic {
+  min-height: 52px; padding: 12px 18px; text-align: left; cursor: pointer; border: 0; border-radius: 14px;
+  background: var(--dusk); color: var(--cream); font-weight: 500; font-size: 18px; line-height: 1.3;
+}
+.help-topic:hover { background: #4f3859; }
+.help-more { margin-top: 22px; }
+
+.help-steps { margin: 0 0 22px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.help-steps li { counter-increment: step; position: relative; padding: 4px 0 0 48px; min-height: 34px; font-size: 18px; line-height: 1.45; }
+.help-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--glow); color: var(--dusk); font-weight: 700;
+}
+.help-done { margin: 0 0 20px; font-size: 20px; line-height: 1.4; }
+
+.help-ring { position: fixed; z-index: 45; pointer-events: none; border: 5px solid var(--glow); border-radius: 22px; box-shadow: 0 0 0 4px var(--dusk), 0 0 28px 8px rgba(255,199,147,.55); animation: helpRing 1s ease-in-out infinite alternate; }
+@keyframes helpRing { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .help-ring { animation: none; } }
+@media (max-width: 600px) {
+  .help-head { padding: 14px 12px 10px 16px; }
+  .help-head h2 { font-size: 21px; }
+  .help-body { padding: 4px 16px 18px; }
+}

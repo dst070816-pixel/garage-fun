@@ -1,0 +1,57 @@
+/* The step-by-step guide (js/guide.js): a card along the bottom, and a ring round the real control */
+.guide {
+  position: fixed; z-index: 44; left: 18px; right: 132px; bottom: 14px; max-width: 900px; margin: 0 auto;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px;
+  padding: 20px 20px 16px 24px; overflow: hidden; border-radius: 22px; color-scheme: dark;
+  background: var(--cream); color: var(--dusk); font-family: var(--font-sans); box-shadow: 0 14px 44px rgba(24,10,30,.6);
+}
+.guide[hidden], .guide-ring[hidden], .guide [hidden] { display: none; }
+.guide :focus-visible { outline: 3px solid var(--plum); outline-offset: 2px; }
+.guide-bar { position: absolute; inset: 0 0 auto; height: 6px; background: rgba(42,28,49,.14); }
+.guide-bar i { display: block; height: 100%; background: #d9764a; transition: width .3s ease; }
+.guide-count { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #6b5273; }
+
+/* the three texts share one place, so the card never grows over a slider that is being dragged */
+.guide-words { display: grid; align-items: center; }
+.guide-words > * { grid-area: 1 / 1; margin: 0; font-size: 18px; line-height: 1.4; }
+.guide-words p { margin: 0; }
+.guide-words em { font-style: normal; color: #6b5273; }
+.guide-yay, .guide-oops, .is-done .guide-do, .is-oops .guide-do, .is-oops .guide-yay { visibility: hidden; }
+.guide.is-done:not(.is-oops) .guide-yay, .guide.is-oops .guide-oops { visibility: visible; }
+.guide-oops { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.guide-do ol { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.guide-do li { counter-increment: s; display: flex; align-items: baseline; gap: 7px; }
+.guide-do li::before {
+  content: counter(s); flex: none; width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--plum); color: var(--cream); font-size: 14px; font-weight: 700;
+}
+.guide-do li > span { flex: 1; }
+
+.guide-btns { display: flex; gap: 8px; }
+.guide .retro-btn { border-color: rgba(42,28,49,.4); color: var(--dusk); white-space: nowrap; }
+.guide .retro-btn:hover { border-color: var(--dusk); }
+.guide .retro-btn-primary { background: var(--dusk); border-color: var(--dusk); color: var(--cream); }
+.guide .guide-next { min-width: 92px; }
+.guide .guide-skip { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.guide-say { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+.guide-ring {
+  position: fixed; z-index: 42; pointer-events: none; border: 4px solid var(--glow); border-radius: 22px;
+  box-shadow: 0 0 0 3px var(--dusk), 0 0 24px 6px rgba(255,199,147,.5); animation: guideRing 1s ease-in-out infinite alternate;
+}
+@keyframes guideRing { from { opacity: 1; } to { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .guide-ring { animation: none; } .guide-bar i { transition: none; } }
+
+body.guide-open #app-root { padding-bottom: calc(var(--guide-h, 160px) + 48px); }
+@media (min-width: 1100px) { .tinker-open .guide { right: 404px; } }
+@media (max-width: 1099px) { .tinker-open .guide { display: none; } } /* Tinker's sheet needs the space; the guide waits */
+@media (max-width: 860px) {
+  .guide { grid-template-columns: minmax(0, 1fr); right: 118px; padding: 18px 16px 12px 18px; }
+  .guide-skip { margin-right: auto; }
+}
+@media (max-width: 700px) {
+  .guide { left: 8px; right: 8px; bottom: 8px; }
+  .guide-words > * { font-size: 17px; }
+  .guide .guide-skip { padding-inline: 4px; }
+  body.guide-open:not(.tinker-open) .tinker { display: none; } /* no room for both on a phone */
+}

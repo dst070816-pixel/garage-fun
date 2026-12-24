@@ -1,0 +1,77 @@
+/* Tinker, the helper gear (js/tinker.js) */
+.tinker { position: fixed; right: 18px; bottom: 18px; z-index: 50; font-family: var(--font-sans); }
+.tinker button { font-family: inherit; color: var(--ink); cursor: pointer; }
+.tinker-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0;
+  background: none; border: 0; filter: drop-shadow(0 4px 5px rgba(0,0,0,.35));
+}
+.tinker-btn .tinker-gear { width: 76px; height: 76px; }
+.tinker-btn span {
+  margin-top: -8px; padding: 5px 13px; border-radius: 999px;
+  background: var(--cream); color: var(--dusk); font-weight: 700; font-size: 14px; position: relative;
+}
+.tinker-gear { display: block; overflow: visible; }
+.tinker-teeth { transform-origin: 50px 50px; transition: transform .6s cubic-bezier(.3,1.4,.5,1); }
+.tinker-btn:hover .tinker-teeth { transform: rotate(72deg); }
+.tinker.is-thinking .tinker-head .tinker-teeth { animation: tinkerSpin 1.1s linear infinite; }
+.tinker-eyes { transform-origin: 50px 47px; animation: tinkerBlink 5s infinite; }
+@keyframes tinkerSpin { to { transform: rotate(360deg); } }
+@keyframes tinkerBlink { 0%, 95%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+
+.tinker-open .tinker-btn { display: none; }
+.tinker-panel {
+  width: 350px; height: min(700px, calc(100vh - 110px)); height: min(700px, calc(100dvh - 110px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); color: var(--ink); border-radius: 20px; box-shadow: 0 18px 50px rgba(24,10,30,.45);
+}
+.tinker-panel[hidden] { display: none; }
+.tinker-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; background: var(--plum); color: var(--cream); }
+.tinker-head .tinker-gear { width: 46px; height: 46px; }
+.tinker-head h2 { margin: 0; flex: 1; font-size: 20px; }
+.tinker-close { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,246,228,.14); font-size: 18px; font-weight: 700; }
+.tinker .tinker-close { color: var(--cream); }
+
+.tinker-log { flex: 1; min-height: 0; overflow-y: auto; position: relative; padding: 12px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.tinker-log > :first-child { margin-top: auto; }
+.tinker-msg { max-width: 92%; padding: 10px 12px; border-radius: 12px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.tinker-msg p { margin: 0; }
+.tinker-msg.from-tinker { align-self: flex-start; background: #f3e6dc; border-bottom-left-radius: 3px; }
+.tinker-msg.from-kid { align-self: flex-end; background: #ffd9b3; border-bottom-right-radius: 3px; }
+.tinker-msg.is-waiting { color: var(--muted); }
+.tinker-msg .tinker-try { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(22,22,26,.25); }
+.tinker-levels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tinker-levels button, .tinker-chips button, .tinker-form button {
+  min-height: 44px; padding: 6px 12px; border: 1.5px solid #cbb3bd; border-radius: 14px; background: var(--paper); font-weight: 500; font-size: 15px;
+}
+.tinker-levels button:hover, .tinker-chips button:hover { border-color: var(--dusk); background: #fff; }
+
+.tinker-ask { border-top: 1px solid #e6d5cf; padding: 10px; }
+.tinker-chips { display: flex; flex-direction: column; gap: 6px; max-height: 130px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.tinker-chips button { flex: none; text-align: left; }
+.tinker-form { display: flex; gap: 8px; margin-top: 10px; }
+.tinker-form input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1.5px solid #cbb3bd; border-radius: 14px; background: #fff; color: var(--ink); font-size: 16px; }
+.tinker .tinker-form button { border-color: var(--dusk); background: var(--dusk); color: var(--cream); font-weight: 700; }
+
+/* room to scroll the last controls clear of the gear */
+#app-root { padding-bottom: 90px; }
+
+/* wide screens: the game moves over, so every control stays visible next to the chat */
+@media (min-width: 1100px) {
+  .tinker-open #app-root { padding-right: 386px; }
+  .tinker-open .game-shell { grid-template-columns: minmax(0, 1fr) 230px; }
+}
+/* tablets held upright and phones: a sheet along the bottom, the game scrolls above it */
+@media (max-width: 1099px) {
+  .tinker-open .tinker { left: 10px; right: 10px; bottom: 10px; }
+  .tinker-panel { width: 100%; height: 46vh; height: 46dvh; }
+  .tinker-open #app-root { padding-bottom: 50vh; }
+  .tinker-chips { flex-direction: row; overflow: auto hidden; }
+}
+@media (max-width: 600px) {
+  .tinker { right: 10px; bottom: 10px; }
+  .tinker-btn .tinker-gear { width: 62px; height: 62px; }
+  .tinker-panel { height: 62vh; height: 62dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tinker *, .tinker.is-thinking .tinker-head .tinker-teeth { animation: none; transition: none; }
+}
