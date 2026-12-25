@@ -1,5 +1,5 @@
 // Garage workbench toys on the main menu: tap them and they move and make noises.
-import { audio } from './audio.js?v=10';
+import { audio } from './audio.js?v=11';
 
 const SVG = {
   horn: `<svg viewBox="0 0 100 80" aria-hidden="true">

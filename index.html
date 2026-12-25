@@ -2,25 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>garage.fun — Retro 2D Car &amp; Physics Lab</title>
-  <meta name="claude:search" content="A retro 2D car engineering playground with six interactive physics toys: suspension shaker rig, engine and H-pattern gearbox sim, iconic engines, wind tunnel load scales, rolling-road dyno tuner and 3D drivetrain joints. Players drag sliders, shift gears and watch live gauges and graphs, and can ask Tinker, a gear-shaped helper, to explain any part in kid-friendly words. A Help button spots common problems, such as a stalled engine or muted sound, and fixes them in one tap. The first time a lab is opened, a step-by-step guide walks through every control, and it can be skipped at any time. Opens on a Los Angeles summer sunset with a slow lofi beat; pressing Start drives a car into the garage, where the labs have a choice of two playlists, drum and bass or Jersey club." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=22" />
+  <meta name="claude:search" content="A retro 2D car engineering playground with seven interactive physics toys: a brake lab, suspension shaker rig, engine and H-pattern gearbox sim, iconic engines, wind tunnel load scales, rolling-road dyno tuner and 3D drivetrain joints. Players drag sliders, shift gears and watch live gauges and graphs, and can ask Tinker, a gear-shaped helper, to explain any part in kid-friendly words. A Help button spots common problems, such as a stalled engine or muted sound, and fixes them in one tap. The first time a lab is opened, a step-by-step guide walks through every control, and it can be skipped at any time. Opens on a Los Angeles summer sunset with a slow lofi beat; pressing Start drives a car into the garage, where the labs have a choice of two playlists, drum and bass or Jersey club." />
+  <meta name="description" content="Seven free labs full of real car engineering: brakes, suspension, engines, gearboxes, aerodynamics, a dyno and drivetrain joints. No sign-up, no ads, no tracking." />
+  <meta property="og:title" content="garage.fun: the car physics lab" />
+  <meta property="og:description" content="Rev, bend, tune and test real car parts in your browser." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/styles.css?v=23" />
   <link rel="stylesheet" href="css/tinker.css?v=3" />
   <link rel="stylesheet" href="css/help.css?v=2" />
-  <link rel="stylesheet" href="css/guide.css?v=3" />
+  <link rel="stylesheet" href="css/guide.css?v=4" />
+  <!-- preload: written by scripts/bump.py -->
+  <link rel="modulepreload" href="js/aero-physics.js?v=1" />
+  <link rel="modulepreload" href="js/audio.js?v=11" />
+  <link rel="modulepreload" href="js/auto-transmission.js?v=3" />
+  <link rel="modulepreload" href="js/brake-physics.js?v=1" />
+  <link rel="modulepreload" href="js/control-names.js?v=1" />
+  <link rel="modulepreload" href="js/covers.js?v=9" />
+  <link rel="modulepreload" href="js/dyno-physics.js?v=2" />
+  <link rel="modulepreload" href="js/engine-physics.js?v=1" />
+  <link rel="modulepreload" href="js/engine-torque.js?v=1" />
+  <link rel="modulepreload" href="js/engine-view.js?v=6" />
+  <link rel="modulepreload" href="js/engine-voices.js?v=1" />
+  <link rel="modulepreload" href="js/engine-worklet.js?v=3" />
+  <link rel="modulepreload" href="js/exhaust-responses.js?v=1" />
+  <link rel="modulepreload" href="js/game-transition.js?v=11" />
+  <link rel="modulepreload" href="js/games/brake-lab.js?v=1" />
+  <link rel="modulepreload" href="js/games/drivetrain-joints.js?v=11" />
+  <link rel="modulepreload" href="js/games/dyno-tuner.js?v=17" />
+  <link rel="modulepreload" href="js/games/engine-sim.js?v=19" />
+  <link rel="modulepreload" href="js/games/iconic-engines.js?v=23" />
+  <link rel="modulepreload" href="js/games/suspension-lab.js?v=16" />
+  <link rel="modulepreload" href="js/games/wind-tunnel.js?v=9" />
+  <link rel="modulepreload" href="js/gauges.js?v=1" />
+  <link rel="modulepreload" href="js/gearbox.js?v=9" />
+  <link rel="modulepreload" href="js/guide-steps.js?v=12" />
+  <link rel="modulepreload" href="js/guide.js?v=13" />
+  <link rel="modulepreload" href="js/help-topics.js?v=11" />
+  <link rel="modulepreload" href="js/help.js?v=12" />
+  <link rel="modulepreload" href="js/iconic-specs.js?v=1" />
+  <link rel="modulepreload" href="js/jersey-club.js?v=1" />
+  <link rel="modulepreload" href="js/joint-physics.js?v=1" />
+  <link rel="modulepreload" href="js/lofi.js?v=1" />
+  <link rel="modulepreload" href="js/render-kit.js?v=2" />
+  <link rel="modulepreload" href="js/road-load.js?v=1" />
+  <link rel="modulepreload" href="js/settings-menu.js?v=2" />
+  <link rel="modulepreload" href="js/setup-link.js?v=1" />
+  <link rel="modulepreload" href="js/splash.js?v=8" />
+  <link rel="modulepreload" href="js/sunset-scene.js?v=2" />
+  <link rel="modulepreload" href="js/suspension-physics.js?v=3" />
+  <link rel="modulepreload" href="js/suspension-sound.js?v=5" />
+  <link rel="modulepreload" href="js/tinker-answers.js?v=11" />
+  <link rel="modulepreload" href="js/tinker-safety.js?v=1" />
+  <link rel="modulepreload" href="js/tinker.js?v=14" />
+  <link rel="modulepreload" href="js/trinkets.js?v=6" />
+  <link rel="modulepreload" href="js/turning.js?v=2" />
 </head>
 <body class="at-menu">
+  <noscript><p style="padding:24px;font-size:20px">garage.fun needs JavaScript. Please switch it on, or ask a grown-up to help.</p></noscript>
   <header class="site-header">
     <div class="header-inner">
       <button id="home-btn" class="brand-logo" type="button" aria-label="garage.fun, back to the menu">garage.fun</button>
 
       <div class="header-lab">
         <button id="back-btn" class="head-btn head-back" type="button" hidden>All labs</button>
-        <div id="active-game-title" class="active-game-title" hidden></div>
+        <div id="active-game-title" class="active-game-title" role="heading" aria-level="1" tabindex="-1" hidden></div>
       </div>
 
       <div class="header-actions">
@@ -40,6 +89,9 @@
           <button id="sound-toggle" class="set-switch" type="button" aria-pressed="true">Sound on</button>
           <p class="set-note">Engines, wind and clicks</p>
           <hr />
+          <button id="keys-toggle" class="set-switch" type="button" aria-pressed="true">Keyboard driving on</button>
+          <p class="set-note">Letters, numbers and Space work the car</p>
+          <hr />
           <button id="restart-btn" class="head-btn set-restart" type="button" title="Start again from the front page">Restart</button>
         </div>
       </div>
@@ -53,17 +105,19 @@
         <canvas id="menu-sunset" aria-hidden="true"></canvas>
         <div class="menu-words">
           <h1>Pick a lab and start tinkering</h1>
-          <p>Six labs full of real car parts to rev, bend, tune and test.</p>
+          <p>Seven labs full of real car parts to rev, bend, tune and test.</p>
         </div>
         <div id="bench-slot"></div>
       </div>
 
-      <div id="games-grid" class="games-grid" role="list">
+      <p id="lab-problem" class="lab-problem" role="alert" hidden></p>
+
+      <div id="games-grid" class="games-grid">
         <!-- Cards injected by js/main.js -->
       </div>
 
       <footer class="hub-footer">
-        <p>No engines were harmed.</p>
+        <p>No engines were harmed. <a href="grown-ups.html">For grown-ups</a></p>
       </footer>
     </section>
 
@@ -73,6 +127,6 @@
     </section>
   </main>
 
-  <script type="module" src="js/main.js?v=41"></script>
+  <script type="module" src="js/main.js?v=42"></script>
 </body>
 </html>

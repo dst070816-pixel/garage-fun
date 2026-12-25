@@ -1,10 +1,10 @@
-import { audio } from '../audio.js?v=10';
+import { audio } from '../audio.js?v=11';
 import {
   crispContext, labBackdrop, sideCarBody, sideWheel, helixSpring, groundShadow, boltHead, glowStroke,
 } from '../render-kit.js?v=2';
 
 import { drawLcd } from '../gauges.js?v=1';
-import { addTurning, lab3d, dragHint } from '../turning.js?v=1';
+import { addTurning, lab3d, dragHint } from '../turning.js?v=2';
 import {
   CARS, G, aeroForces, rideTarget, settle, balance,
 } from '../aero-physics.js?v=1';
@@ -26,7 +26,7 @@ export function mountWindTunnel(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="aero-canvas" width="840" height="480"></canvas>
+          <canvas id="aero-canvas" width="840" height="480" role="img" aria-label="A car in a wind tunnel, standing on scales that show how hard the air pushes down."></canvas>
         </div>
         <div class="telemetry-strip">
           <div class="stat-box">
@@ -94,7 +94,7 @@ export function mountWindTunnel(container) {
         </div>
 
         <div class="info-note">
-          Watch the <strong>Front &amp; Rear Load Scales</strong> under the tires! Balance the Front Splitter vs. Rear Wing to keep Aero Balance near <strong>45–50% Front</strong>. Blue air is fast, orange air is slow.
+          Watch the <strong>Front &amp; Rear Load Scales</strong> under the tyres! Balance the Front Splitter vs. Rear Wing to keep Aero Balance near <strong>45–50% Front</strong> on the race cars. Blue air is fast, orange air is slow.
         </div>
       </aside>
     </div>
@@ -102,7 +102,7 @@ export function mountWindTunnel(container) {
 
   const canvas = container.querySelector('#aero-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../tunnel3d.js?v=1'));
+  const model = lab3d(() => import('../tunnel3d.js?v=2'));
   const look = {};
   const frame = { x: 0, y: 0, w: 840, h: 400 };
   addTurning(canvas, frame, look, { ready: () => model.ready, yaw: [-70, 100], pitch: [-7, 50] });
@@ -207,7 +207,7 @@ export function mountWindTunnel(container) {
     if (air.wing.stalled > 0.15) tips.push('WING TOO STEEP: the air has let go (stall)');
     if (air.choked) tips.push('CAR TOO LOW: the air is stuck underneath');
     ctx.textAlign = 'center';
-    ctx.font = 'bold 14px "Outfit", sans-serif';
+    ctx.font = 'bold 14px "Space Grotesk", sans-serif';
     ctx.fillStyle = '#ffd23f';
     tips.forEach((t, i) => outlined(t, 420, 30 + i * 20));
   };
@@ -223,7 +223,7 @@ export function mountWindTunnel(container) {
     ctx.save();
     const [fKg, rKg] = [air.front / G, air.rear / G];
     if (state.wind > 15) {
-      ctx.font = '700 14px "Outfit", sans-serif';
+      ctx.font = '700 14px "Space Grotesk", sans-serif';
       ctx.textAlign = 'left';
       for (const [p, kg] of [[at.front, fKg], [at.rear, rKg]]) {
         ctx.fillStyle = kg >= 0 ? '#7dffae' : '#ff8b8b';
@@ -233,7 +233,7 @@ export function mountWindTunnel(container) {
       ctx.textAlign = 'center';
       const dx = Math.max(70, Math.min(W - 70, at.drag.x + 34));
       outlined(`Drag ${Math.round(air.drag)} N`, dx, at.drag.y + 30);
-      ctx.font = '600 12px "Outfit", sans-serif';
+      ctx.font = '600 12px "Space Grotesk", sans-serif';
       outlined(`needs ${Math.round(air.power / 745.7)} HP`, dx, at.drag.y + 46);
     }
     // read-outs of the two scales, each under its own wheels
@@ -247,13 +247,13 @@ export function mountWindTunnel(container) {
     if (Math.abs(boxes[0][0] - boxes[1][0]) < 180) { const m = Math.max(180, Math.min(W - 180, (boxes[0][0] + boxes[1][0]) / 2)); const s = boxes[0][0] <= boxes[1][0] ? 1 : -1; boxes[0][0] = m - 90 * s; boxes[1][0] = m + 90 * s; }
     for (const [x, kg, weight, name] of boxes) {
       drawLcd(ctx, x - 75, H - 84, 150, 28, `${name} FEEL`, `${Math.max(0, Math.round(weight + kg))} kg`);
-      ctx.font = '600 11px "Outfit", sans-serif';
+      ctx.font = '600 11px "Space Grotesk", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#dfe5ec';
       outlined(`car ${Math.round(weight)} ${kg < 0 ? '-' : '+'} air ${Math.abs(Math.round(kg))}`, x, H - 42);
     }
     ctx.textAlign = 'center';
-    ctx.font = '600 11.5px "Outfit", sans-serif';
+    ctx.font = '600 11.5px "Space Grotesk", sans-serif';
     ctx.fillStyle = air.touching ? '#ff8b7b' : '#dfe5ec';
     outlined(`Gap under the car: front ${Math.round(state.ride[0])} mm, rear ${Math.round(state.ride[1])} mm${air.touching ? '. SQUASHED FLAT!' : ''}`, W / 2, H - 24);
     ctx.fillStyle = '#aeb8c4';

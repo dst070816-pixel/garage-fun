@@ -6,7 +6,8 @@
 // The game owns `state` and its physics. This module writes state.clutch and
 // state.gear (the gear really in use, also for the automatic), and reads
 // state.rpm, state.wheelRpm, state.running, state.throttle and state.brake.
-import { audio } from './audio.js?v=10';
+import { audio } from './audio.js?v=11';
+import { keysDrive } from './settings-menu.js?v=2';
 import { createAutomatic } from './auto-transmission.js?v=3';
 
 const COL_GAP = 56;
@@ -42,15 +43,24 @@ const ORDINAL = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', 6: '6th', 7:
 /** True when a key press belongs to a form control, not to the car. */
 export function keyIsForControl(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return true;
+  if (e.key.length === 1 && !keysDrive()) return true; // letters, numbers and Space, switched off in Settings
   const t = e.target;
   if (!t || !t.tagName) return false;
   if (t.tagName === 'INPUT') return t.type !== 'range' || e.key.startsWith('Arrow');
   return t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable;
 }
 
-/** Hold-down pedal that follows its own finger, so other fingers can tap gears. */
+/**
+ * Hold-down pedal that follows its own finger, so other fingers can tap gears.
+ * Enter, or a screen reader's press, cannot hold: it puts the pedal down, and the next one lets it up.
+ */
 export function bindPedal(btn, onDown, onUp) {
   let id = null;
+  const show = (down) => {
+    btn.classList.toggle('is-active', down);
+    btn.setAttribute('aria-pressed', down);
+  };
+  show(false);
   btn.style.touchAction = 'none';
   btn.style.userSelect = 'none';
   btn.style.webkitUserSelect = 'none';
@@ -60,14 +70,23 @@ export function bindPedal(btn, onDown, onUp) {
     e.preventDefault();
     id = e.pointerId;
     try { btn.setPointerCapture(id); } catch { /* pointer already gone */ }
-    btn.classList.add('is-active');
+    show(true);
     audio.ensureContext();
     onDown();
   });
+  btn.addEventListener('click', (e) => {
+    if (e.detail !== 0 || id !== null) return; // a pointer did this one
+    const down = btn.getAttribute('aria-pressed') !== 'true'; // go by what is on show: the clutch also moves by itself
+    show(down);
+    audio.ensureContext();
+    if (down) onDown(); else onUp(true);
+  });
+  // a held Enter repeats, and would pump the pedal
+  btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
   const up = (e) => {
     if (e.pointerId !== id) return;
     id = null;
-    btn.classList.remove('is-active');
+    show(false);
     onUp();
   };
   btn.addEventListener('pointerup', up);
@@ -77,13 +96,14 @@ export function bindPedal(btn, onDown, onUp) {
 
 function gateLayout(topGear) {
   const spots = {};
+  const gap = window.innerWidth < 340 ? 50 : COL_GAP; // seven gears still fit the smallest phone
   for (let g = 1; g <= topGear; g++) {
-    spots[g] = { x: EDGE + Math.floor((g - 1) / 2) * COL_GAP, y: g % 2 ? TOP : BOTTOM };
+    spots[g] = { x: EDGE + Math.floor((g - 1) / 2) * gap, y: g % 2 ? TOP : BOTTOM };
   }
   const forwardCols = Math.ceil(topGear / 2);
-  spots.R = { x: EDGE + forwardCols * COL_GAP, y: TOP };
+  spots.R = { x: EDGE + forwardCols * gap, y: TOP };
   spots.N = { x: EDGE + COL_GAP * 1.5, y: MID };
-  return { spots, width: EDGE * 2 + forwardCols * COL_GAP };
+  return { spots, width: EDGE * 2 + forwardCols * gap };
 }
 
 function autoLayout(topGear) {
@@ -344,7 +364,7 @@ export function createGearbox(opts) {
     styles.style.display = auto ? '' : 'none';
     clutchBtn.style.display = auto ? 'none' : ''; // a real automatic has only two pedals
     hint.textContent = auto ? 'Drag it, or press P, R, N, D, ← →' : `Drag it, or press 1-${topGear}, N, R, ← →`;
-    say(auto ? (sel === 'D' ? 'Drive: it changes gear by itself' : 'Pick D, then press the throttle') : 'Hold SPACE, then pick a gear');
+    say(auto ? (sel === 'D' ? 'Drive: it changes gear by itself' : 'Pick D, then press the throttle') : 'Press the clutch, then pick a gear');
     mount.querySelectorAll('[data-box]').forEach((b) => {
       const on = (b.dataset.box === 'auto') === auto;
       b.classList.toggle('is-active', on);
@@ -365,7 +385,7 @@ export function createGearbox(opts) {
   styles.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-style]');
     if (!btn) return;
-    btn.blur();
+    if (!tabbed) btn.blur();
     audio.playClick();
     setStyle(btn.dataset.style);
     say(STYLE_WORDS[btn.dataset.style]);
@@ -374,7 +394,7 @@ export function createGearbox(opts) {
   mount.querySelector('.gb-modes').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-box]');
     if (!btn) return;
-    btn.blur(); // or SPACE would press it again
+    if (!tabbed) btn.blur(); // or SPACE would press it again
     if (locked || (btn.dataset.box === 'auto') === auto) return;
     audio.playClick();
     chosen = btn.dataset.box;
@@ -530,6 +550,7 @@ export function createGearbox(opts) {
     drawn = next;
     knob.style.transform = `translate(${lever.x}px, ${lever.y}px)`;
     knobText.textContent = auto ? sel : state.gear;
+    inside.querySelectorAll('.gb-gear').forEach((b) => b.setAttribute('aria-pressed', b.dataset.gear === String(knobText.textContent)));
     if (auto) inside.querySelectorAll('[data-light]').forEach((l) => l.classList.toggle('is-on', l.dataset.light === state.gear));
     knob.classList.toggle('is-grind', grindFor > 0);
     have.style.left = pct(state.rpm);
@@ -550,7 +571,9 @@ export function createGearbox(opts) {
       if (drag && drag.moved) aimDrag();
       stepLever(dt);
     }
-    clutchBtn.classList.toggle('is-active', clutchWanted() && !locked);
+    const down = clutchWanted() && !locked;
+    clutchBtn.classList.toggle('is-active', down);
+    if (clutchBtn.getAttribute('aria-pressed') !== String(down)) clutchBtn.setAttribute('aria-pressed', down);
     draw();
     return grip;
   }
@@ -631,8 +654,9 @@ export function createGearbox(opts) {
     pedalDown = !latched;
     if (pedalDown) clutchUsed = false;
     latched = false;
-  }, () => {
-    if (pedalDown && !clutchUsed && performance.now() - pedalAt < TAP_MS) {
+  }, (lifted) => {
+    if (lifted) latched = false;
+    else if (pedalDown && !clutchUsed && performance.now() - pedalAt < TAP_MS) {
       latched = true;
       say('Clutch is down. Now pick a gear');
     }
@@ -644,6 +668,8 @@ export function createGearbox(opts) {
   function onKeyDown(e) {
     if (keyIsForControl(e)) return;
     if (e.key === ' ') {
+      // someone working the page with Tab: Space presses their button, as everywhere else
+      if (tabbed && e.target.closest('button, a, summary') && !e.target.closest(auto ? '.pedal, .gb-gear' : '.pedal, .gb-gear, .guide')) return; // the guide asks for the clutch
       e.preventDefault(); // no page scroll, and no "click" on a focused button
       if (e.repeat) return;
       if (auto) { say('No clutch in here. Pick D, then press the throttle'); return; }
@@ -695,8 +721,10 @@ export function createGearbox(opts) {
     }
   };
   let byPointer = false;
-  const onPointer = () => { byPointer = true; };
+  let tabbed = false; // the last move round the page was with the Tab key
+  const onPointer = () => { byPointer = true; tabbed = false; };
   const onAnyKey = (e) => {
+    if (e.key === 'Tab') tabbed = true;
     byPointer = false;
     if (e.key === 'Escape' && e.target.tagName === 'SELECT') release(e);
   };

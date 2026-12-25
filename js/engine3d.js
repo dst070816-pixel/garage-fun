@@ -12,6 +12,8 @@ import {
   ROTARY, housingPoint, flankPoint, rotorPose, chamberPhase,
 } from './engine-physics.js?v=1';
 
+const FLAME = new THREE.Color('#ffb648');
+
 const PI = Math.PI;
 const TAPPET = 38; // valve seat to top of the closed tappet
 
@@ -683,7 +685,7 @@ function buildRotaryModel() {
         m.material.opacity = st.running ? alphas[step] : 0.35;
         const since = wrap(ph + adv, PI * 6);
         const glow = st.sparkOn && since < PI ? Math.min(1, since / 0.3) * (1 - since / PI) * (0.55 + st.throttle * 0.45) : 0;
-        if (glow > 0) { m.material.color.lerp(new THREE.Color('#ffb648'), glow); m.material.opacity = Math.max(m.material.opacity, glow); }
+        if (glow > 0) { m.material.color.lerp(FLAME, glow); m.material.opacity = Math.max(m.material.opacity, glow); }
         if (glow > best) best = glow;
       });
       u.flash.visible = best > 0.01;

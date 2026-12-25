@@ -15,6 +15,7 @@ const photo = (name) => {
 export const PHOTOS = {
   'engine-sim': photo('engine-i4.webp'), 'iconic-engines': photo('engine-v8.webp'),
   'suspension-lab': photo('suspension.webp'), 'wind-tunnel': photo('car-lmp.webp'), 'dyno-tuner': photo('car-coupe.webp'),
+  'brake-lab': photo('car-coupe.webp'),
 };
 
 // Studio set: the front page's sunset as the wall, a polished dusk floor and a warm key light.
@@ -71,6 +72,33 @@ function reflect(ctx, floorY, a, draw) {
 }
 
 const COVERS = {
+  'brake-lab'(ctx, W, H) {
+    const floorY = 160;
+    studio(ctx, W, H, floorY, 250);
+    // it has slid in from the right: rubber on the floor and smoke at the wheels
+    ctx.fillStyle = 'rgba(10,6,14,0.55)';
+    ctx.fillRect(150, floorY, W - 150, 2.5);
+    ctx.fillRect(310, floorY + 4, W - 310, 2.5);
+    const drawCar = () => ctx.drawImage(PHOTOS['brake-lab'], 118, 85, 240, 75);
+    drawCar();
+    reflect(ctx, floorY + 2, 0.16, drawCar);
+    for (const [x, y, r, a] of [[176, 152, 15, 0.34], [194, 144, 19, 0.24], [216, 138, 21, 0.14], [334, 152, 17, 0.36], [356, 142, 23, 0.26], [384, 134, 27, 0.16]]) {
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, `rgba(255,244,232,${a})`);
+      g.addColorStop(1, 'rgba(255,244,232,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // the cone it just missed
+    ctx.fillStyle = '#2b2422';
+    ctx.fillRect(56, floorY - 2, 40, 6);
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath(); ctx.moveTo(61, floorY - 2); ctx.lineTo(72, floorY - 52); ctx.lineTo(80, floorY - 52); ctx.lineTo(91, floorY - 2); ctx.fill();
+    ctx.fillStyle = '#fff6e4';
+    ctx.beginPath(); ctx.moveTo(65, floorY - 20); ctx.lineTo(68.4, floorY - 35); ctx.lineTo(83.6, floorY - 35); ctx.lineTo(87, floorY - 20); ctx.fill();
+    finish(ctx, W, H);
+  },
+
   'suspension-lab'(ctx, W, H) {
     const floorY = 172;
     studio(ctx, W, H, floorY, 250);

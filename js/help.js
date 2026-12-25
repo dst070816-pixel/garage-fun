@@ -1,8 +1,8 @@
 // The Help button in the header: a window for when something is stuck or puzzling.
 // It looks at the page first and puts any problem it can see at the top. Words and fixes: help-topics.js.
-import { audio } from './audio.js?v=10';
-import { revealSetting } from './settings-menu.js?v=1';
-import { HELP } from './help-topics.js?v=10';
+import { audio } from './audio.js?v=11';
+import { revealSetting } from './settings-menu.js?v=2';
+import { HELP } from './help-topics.js?v=11';
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -29,6 +29,7 @@ export const hands = {
 /** opts: { button, restartLab(), restartSite(), askTinker(), startGuide() }. Returns { setGame(id | null) }. */
 export function mountHelp({ button, restartLab, restartSite, askTinker, startGuide }) {
   let game = 'hub';
+  let byKeys = false; // Help was opened with the keyboard, so keep the keyboard's place
 
   const box = document.createElement('dialog');
   box.className = 'help-box';
@@ -127,6 +128,7 @@ export function mountHelp({ button, restartLab, restartSite, askTinker, startGui
     const el = $(sel);
     if (!el) return;
     revealSetting(el);
+    if (byKeys) (el.matches('button, input, select, summary') ? el : el.querySelector('button, input, select'))?.focus({ preventScroll: true });
     const target = el.closest('.control-group') || el;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
@@ -143,7 +145,8 @@ export function mountHelp({ button, restartLab, restartSite, askTinker, startGui
     follow();
   }
 
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (e) => {
+    byKeys = e.detail === 0;
     audio.playClick();
     showList();
     box.showModal();
@@ -154,8 +157,8 @@ export function mountHelp({ button, restartLab, restartSite, askTinker, startGui
   box.addEventListener('click', (e) => { if (e.target === box) box.close(); }); // a tap outside the window
   // the game must not hear these keys; it still hears keyup, so no pedal gets stuck down
   box.addEventListener('keydown', (e) => e.stopPropagation());
-  // SPACE is the clutch, so it must not press Help again
-  box.addEventListener('close', () => button.blur());
+  // after a click SPACE is the clutch again, so it must not press Help
+  box.addEventListener('close', () => { if (!byKeys) button.blur(); });
 
   return { setGame(id) { game = id || 'hub'; } };
 }

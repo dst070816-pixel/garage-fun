@@ -1,13 +1,13 @@
-import { audio } from '../audio.js?v=10';
-import { suspensionSound } from '../suspension-sound.js?v=4';
+import { audio } from '../audio.js?v=11';
+import { suspensionSound } from '../suspension-sound.js?v=5';
 import { SuspensionRig, solveCorner, rawRoad } from '../suspension-physics.js?v=3';
 import {
   crispContext, tube, forgedArm, bushing, ballJoint, boltHead, helixSpring,
   withShadow, paintedPanel, labBackdrop, sideWheel,
 } from '../render-kit.js?v=2';
 import { drawDial } from '../gauges.js?v=1';
-import { keyIsForControl } from '../gearbox.js?v=8';
-import { addTurning, lab3d, dragHint } from '../turning.js?v=1';
+import { keyIsForControl } from '../gearbox.js?v=9';
+import { addTurning, lab3d, dragHint } from '../turning.js?v=2';
 
 const SUSP_TYPES = {
   wishbone: {
@@ -38,7 +38,7 @@ export function mountSuspensionLab(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="susp-canvas" width="840" height="520"></canvas>
+          <canvas id="susp-canvas" width="840" height="520" role="img" aria-label="One corner of a car rolling over the road, showing the wheel, arms, spring and damper moving."></canvas>
         </div>
         <div class="btn-row" style="margin-top:14px;">
           <button type="button" class="retro-btn" data-v="slow">Slow motion</button>
@@ -65,7 +65,7 @@ export function mountSuspensionLab(container) {
         </div>
         <details class="more-panel" id="susp-more">
           <summary>More numbers</summary>
-          <canvas id="susp-graph" width="800" height="130" aria-label="Graph of how the wheel and the car body bounce"></canvas>
+          <canvas id="susp-graph" width="800" height="130" role="img" aria-label="Graph of how the wheel and the car body bounce"></canvas>
           <p class="graph-key"><span class="key-wheel">Wheel</span><span class="key-body">Car body</span></p>
           <dl class="fact-row">
             <div><dt>Spring moves</dt><dd id="susp-ratio"></dd></div>
@@ -93,14 +93,14 @@ export function mountSuspensionLab(container) {
         </div>
 
         <div class="control-group">
-          <label class="control-label">Road</label>
-          <div class="btn-grid-3" id="road-btns">
-            <button type="button" class="retro-btn retro-btn-sm is-active" data-road="bump">Bump</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-road="pothole">Pothole</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-road="cobble">Cobble</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-road="sine">Wave</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-road="curb">Curb</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-road="manual">Manual</button>
+          <div class="control-label" id="road-name">Road</div>
+          <div class="btn-grid-3" id="road-btns" role="group" aria-labelledby="road-name">
+            <button type="button" class="retro-btn retro-btn-sm is-active" data-road="bump" aria-pressed="true">Bump</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-road="pothole" aria-pressed="false">Pothole</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-road="cobble" aria-pressed="false">Cobble</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-road="sine" aria-pressed="false">Wave</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-road="curb" aria-pressed="false">Kerb</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-road="manual" aria-pressed="false">Manual</button>
           </div>
         </div>
 
@@ -166,7 +166,7 @@ export function mountSuspensionLab(container) {
 
   const canvas = container.querySelector('#susp-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../suspension3d.js?v=1'));
+  const model = lab3d(() => import('../suspension3d.js?v=2'));
   const look = {};
   addTurning(canvas, { x: 0, y: 0, w: 840, h: 390 }, look, { ready: () => model.ready, yaw: [-60, 60], pitch: [-7, 55] });
   const graph = container.querySelector('#susp-graph');
@@ -276,8 +276,10 @@ export function mountSuspensionLab(container) {
 
   els.roadBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      els.roadBtns.forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
+      els.roadBtns.forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
       state.road = btn.dataset.road;
       state.keys.clear();
       els.manualGroup.hidden = state.road !== 'manual';

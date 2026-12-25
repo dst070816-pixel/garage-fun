@@ -139,7 +139,8 @@ const KEYS = (gas, gasName) => ({
       `The green <strong>${gasName}</strong> pedal makes the engine go faster.`,
     ]
     : [
-      'Click once on the big picture, then try the keys again.',
+      'Close Tinker if he is open, then try the keys again.',
+      'Look in <strong>Settings</strong>. <strong>Keyboard driving</strong> must be on.',
       `<strong>W</strong> is ${gasName}, <strong>S</strong> is Brake and <strong>SPACE</strong> is Clutch (the automatic has no clutch).`,
       'Hold the key down. If you let go, the pedal comes back up.',
       'You can also press the coloured pedals with the mouse.',
@@ -365,7 +366,7 @@ export const HELP = {
         '<strong>Camber Angle</strong> is how much the wheel leans.',
         '<strong>Wheel Travel</strong> is how far the wheel has moved up (+) or down (-) compared with the car.',
         '<strong>Chassis Load</strong> is how hard the bump shoves the car. 1 G is just sitting still.',
-        '<strong>Status</strong> says NOMINAL when all is well.',
+        '<strong>Status</strong> says NOMINAL when all is well. HIGH LOAD means the wheel is squashing the rubber stop.',
         'The scale on the right shows how much room the wheel has left. Red means it is on the rubber stop.',
         'Open <strong>More numbers</strong> to see the bouncing drawn as a graph.',
       ],
@@ -431,6 +432,75 @@ export const HELP = {
     ...EVERY_LAB,
   ],
 
+  'brake-lab': [
+    {
+      id: 'what-do-i-do',
+      q: 'What do I do here?',
+      steps: [
+        'Press <strong>Go!</strong> The car drives to the yellow line and brakes by itself.',
+        'Change the <strong>Speed</strong>, the <strong>Road</strong> or the <strong>Brake Push</strong>, then press it again.',
+        'Your challenge: guess where it will stop, and put the cone there.',
+      ],
+      show: '#br-go',
+    },
+    {
+      id: 'always-hits',
+      q: 'It always hits the cone',
+      steps: [
+        'Slide <strong>Speed</strong> down. That helps the most.',
+        'Slide <strong>Cone Distance</strong> up to give the car more room.',
+        'Wet road? Switch <strong>ABS</strong> on. On snow and ice it may not stop sooner, but it keeps the wheels rolling so a driver could steer.',
+      ],
+      show: '#sl-brspeed',
+      fix: {
+        label: 'Set up an easy one',
+        run(h) {
+          h.pick('#br-road', 'dry');
+          h.slide('#sl-brspeed', 50);
+          h.slide('#sl-brpush', 100);
+          h.slide('#sl-brcone', 35);
+          h.slide('#sl-brbal', 84);
+          h.press('#br-abs [data-abs="on"]');
+        },
+        done: 'A dry road and a slower car. Press Go!',
+      },
+    },
+    {
+      id: 'takes-ages',
+      q: 'It takes ages to stop',
+      steps: [
+        'On ice, or with a gentle push, a car really does take that long.',
+        'Press <strong>Skip to the end</strong> to see where it stopped.',
+        'Very long stops are shown faster than real life. The picture tells you when.',
+      ],
+      show: '#br-go',
+    },
+    {
+      id: 'numbers',
+      q: 'What do the numbers mean?',
+      steps: [
+        '<strong>Braking Distance</strong> is how far the car went after the yellow line.',
+        '<strong>Time to Stop</strong> is how long that took.',
+        '<strong>Hardest Slowing</strong> is how hard the brakes slowed the car. 1 g is as strong as gravity.',
+        'The <strong>Highway Code</strong> is the UK\'s book of road rules. Its number is how far you go while you think, plus how far you go while you brake.',
+        'It is for a dry road. It is longer than our car needs, because real drivers, tyres and roads are not perfect.',
+      ],
+      show: STRIP,
+    },
+    {
+      id: 'share',
+      q: 'How do I save or share a stop?',
+      steps: [
+        'Open <strong>More numbers</strong> under the picture.',
+        '<strong>Copy a link to this setup</strong> copies an address you can paste to a friend. It opens the lab with the same settings.',
+        '<strong>Download the data</strong> saves the whole stop as a file for a spreadsheet. Press <strong>Go!</strong> first.',
+        'Both hold only numbers from this lab, nothing about you.',
+      ],
+      show: '#br-more',
+    },
+    ...EVERY_LAB,
+  ],
+
   'wind-tunnel': [
     {
       id: 'what-do-i-do',
@@ -438,7 +508,7 @@ export const HELP = {
       steps: [
         'Slide <strong>Wind Tunnel Speed</strong> to the right and watch the air rush over the car.',
         'Move the <strong>Front Splitter</strong> and <strong>Rear Wing</strong> sliders. They use the air to press the car down.',
-        'Your challenge: get <strong>Aero Balance</strong> to between 45% and 50% front.',
+        'Your challenge: get <strong>Aero Balance</strong> to between 45% and 50% front on a race car.',
       ],
       show: '#sl-wind',
     },
@@ -516,6 +586,7 @@ export const HELP = {
       steps: [
         '<strong>KNOCK RISK</strong>: slide <strong>Turbo Boost</strong> or <strong>Ignition Timing</strong> to the left.',
         '<strong>LEAN &amp; HOT</strong>: slide <strong>Air-Fuel Ratio</strong> to the left, to add more fuel.',
+        '<strong>RICH (FLAMES)</strong>: slide <strong>Air-Fuel Ratio</strong> to the right, for less fuel.',
         '<strong>VALVE BOUNCE</strong>: slide <strong>Redline RPM</strong> to the left.',
         "It's only a pretend engine, so you can't hurt it.",
       ],
@@ -556,7 +627,7 @@ export const HELP = {
       id: 'numbers',
       q: 'What do the numbers mean?',
       steps: [
-        '<strong>Peak HP</strong> is the most power your car made. Bigger is faster.',
+        '<strong>Peak HP</strong> is the most power your car made. Bigger means more power.',
         '<strong>Peak Torque</strong> is the strongest twist it made.',
         '<strong>Live Boost</strong> is how hard the turbo is blowing right now.',
         '<strong>Tune Health</strong> tells you if the engine is happy.',
@@ -571,7 +642,7 @@ export const HELP = {
       id: 'what-do-i-do',
       q: 'What do I do here?',
       steps: [
-        `${touch ? 'Drag' : 'Click and drag'} the picture to look all round the joint.`,
+        `${touch ? 'Drag sideways across' : 'Click and drag'} the picture to look round the joint. The arrows below it do the same.`,
         'Slide <strong>Shaft Bend Angle</strong> and watch it spin and bend at once.',
         'Pick another joint from the list and see what is different.',
         'Your challenge: find a joint that keeps <strong>Speed Ripple</strong> at 0% when it is bent.',

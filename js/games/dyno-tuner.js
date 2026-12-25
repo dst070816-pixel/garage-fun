@@ -1,15 +1,15 @@
-import { audio } from '../audio.js?v=10';
-import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=8';
+import { audio } from '../audio.js?v=11';
+import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=9';
 import {
   crispContext, labBackdrop, sideCarBody, sideWheel, groundShadow, coolingFan,
   instrumentPanel, glowStroke, tube, boltHead,
 } from '../render-kit.js?v=2';
 import { drawDial, drawLcd, dashPlate } from '../gauges.js?v=1';
-import { addTurning, lab3d, dragHint } from '../turning.js?v=1';
+import { addTurning, lab3d, dragHint } from '../turning.js?v=2';
 
 import {
   PARTS, ENGINE, DYNO, engineTorque, steadyBoost, turboLag, chargeTemp, pullStep, tuneHealth,
-} from '../dyno-physics.js?v=1';
+} from '../dyno-physics.js?v=2';
 
 // timing = degrees earlier than the ECU's own cautious spark map
 const TUNE_PRESETS = {
@@ -31,7 +31,7 @@ export function mountDynoTuner(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="dyno-canvas" width="840" height="500"></canvas>
+          <canvas id="dyno-canvas" width="840" height="500" role="img" aria-label="A car on a rolling road, with a graph of its power and torque."></canvas>
         </div>
 
         <div class="retro-panel drive-panel">
@@ -119,7 +119,7 @@ export function mountDynoTuner(container) {
           <input id="sl-dred" type="range" min="6500" max="9500" step="250" value="7500" />
         </div>
 
-        <div class="info-note" id="dy-note">
+        <div class="info-note" id="dy-note" role="status">
           Click <strong>Run Dyno Pull</strong> to sweep from 1,500 RPM to Redline. Save a baseline, tweak Boost/AFR/Timing, and compare your new power curve!
         </div>
       </aside>
@@ -128,7 +128,7 @@ export function mountDynoTuner(container) {
 
   const canvas = container.querySelector('#dyno-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../dyno3d.js?v=1'));
+  const model = lab3d(() => import('../dyno3d.js?v=2'));
   const look = {};
   addTurning(canvas, { x: 0, y: 0, w: 492, h: 312 }, look, { ready: () => model.ready, yaw: [-75, 75], pitch: [-8, 50] });
 

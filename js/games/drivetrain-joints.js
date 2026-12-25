@@ -1,4 +1,6 @@
-import { audio } from '../audio.js?v=10';
+import { turnButtons } from '../turning.js?v=2';
+import { audio } from '../audio.js?v=11';
+import { jointRipple, jointSpeedRatio } from '../joint-physics.js?v=1';
 import { crispContext, labBackdrop, groundShadow, instrumentPanel, glowStroke } from '../render-kit.js?v=2';
 
 const JOINT_TYPES = {
@@ -6,37 +8,37 @@ const JOINT_TYPES = {
     name: 'Universal Joint (Cardan)',
     maxAngle: 42,
     isCV: false,
-    desc: '3D forged yokes + cross spider with 4 bearing caps. Drag to orbit 360° and watch the output shaft speed up & slow down twice per turn!',
+    desc: 'Two forks (yokes) hold a cross in the middle. When it bends, the far shaft speeds up and slows down twice every turn.',
   },
   rzeppa: {
     name: 'Rzeppa CV Joint (6-Ball)',
     maxAngle: 45,
     isCV: true,
-    desc: 'Six balls ride in curved grooves in the outer bell and the inner race. The cage holds every ball in the plane exactly halfway between the two shafts (β/2), so both shafts always turn at the same speed.',
+    desc: 'Six balls sit in curved grooves. A cage keeps them exactly halfway round the bend (β/2), so both shafts always turn at the same speed.',
   },
   tripod: {
     name: 'Tripod Plunging CV Joint',
     maxAngle: 26,
     isCV: true,
-    desc: 'A 3-arm spider on the output shaft carries a roller on each arm. The rollers slide along 3 channels in the tulip housing, so the shaft can plunge in & out. Watch the spider centre orbit slightly, 3 times per turn, when bent.',
+    desc: 'Three rollers slide along three grooves, so the shaft can move in and out as well as bend. When it bends, the middle wobbles in a tiny circle, three times every turn.',
   },
   double_cardan: {
     name: 'Double Cardan (CV Driveshaft)',
     maxAngle: 38,
     isCV: true,
-    desc: 'Two U-joints, each bent half the angle, joined by an H-yoke. The H-yoke speeds up and slows down, but its yokes are in phase, so the second joint exactly cancels the first one’s ripple.',
+    desc: 'Two U-joints back to back, each doing half the bend. The first one makes the speed wobble, and the second one cancels it out.',
   },
   guibo: {
     name: 'Guibo Flex Disc (Rag Joint)',
     maxAngle: 12,
     isCV: true,
-    desc: 'Rubber disc with 6 steel bushes. The input flange bolts to every other bush, the output flange to the rest. Bend it and watch the rubber stretch and twist between the bushes. That flex soaks up shocks.',
+    desc: 'A rubber disc with six steel sleeves (bushes). One shaft bolts to three of them and the other shaft to the other three. The rubber bends and soaks up shocks.',
   },
   slip_yoke: {
     name: 'Splined Slip Yoke',
     maxAngle: 25,
     isCV: false,
-    desc: 'The gearbox output shaft has splines that slide inside the slip yoke, so the driveshaft can change length as the axle moves (use Axial Plunge). The yoke ends in a normal U-joint, so it still has speed ripple when bent.',
+    desc: 'Long teeth (splines) let the shaft slide in and out, so it can get longer or shorter as the axle moves. Try Axial Plunge. It has one U-joint, so its speed still wobbles when it bends.',
   },
 };
 
@@ -82,7 +84,7 @@ export function mountDrivetrainJoints(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame" style="cursor: grab;">
-          <canvas id="jnt-canvas" width="840" height="500"></canvas>
+          <canvas id="jnt-canvas" width="840" height="500" role="img" aria-label="A spinning shaft with a bend in the middle, and a graph of the speed going in and coming out."></canvas>
         </div>
 
         <div class="retro-panel drive-panel" style="align-items:center;">
@@ -244,15 +246,21 @@ export function mountDrivetrainJoints(container) {
     audio.playClick();
   });
 
+  const orbit = (yaw, pitch) => {
+    state.yaw += yaw;
+    state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch + pitch));
+  };
+  canvas.style.touchAction = 'pan-y'; // sideways drags turn it, up and down still scrolls the page
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     state.dragging = true;
+    canvas.setPointerCapture(e.pointerId);
     state.activeBtn = e.button;
     state.lastX = e.clientX;
     state.lastY = e.clientY;
     frame.style.cursor = 'grabbing';
   });
-  window.addEventListener('pointermove', (e) => {
+  canvas.addEventListener('pointermove', (e) => {
     if (!state.dragging) return;
     const dx = e.clientX - state.lastX;
     const dy = e.clientY - state.lastY;
@@ -263,14 +271,20 @@ export function mountDrivetrainJoints(container) {
       state.panX += dx;
       state.panY += dy;
     } else {
-      state.yaw += dx * 0.01;
-      state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch + dy * 0.01));
+      orbit(dx * 0.01, dy * 0.01);
     }
   });
-  window.addEventListener('pointerup', () => {
+  const letGo = () => {
     state.dragging = false;
     frame.style.cursor = 'grab';
-  });
+  };
+  canvas.addEventListener('pointerup', letGo);
+  canvas.addEventListener('pointercancel', letGo); // the browser took the finger over to scroll
+  // the same turn or move, without dragging
+  container.querySelector('.drive-panel').prepend(turnButtons((x, y) => {
+    if (state.dragMode === 'pan') { state.panX += x * 40; state.panY += y * 40; } else orbit(x * 0.25, y * 0.2);
+    audio.playClick();
+  }));
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     state.zoom = Math.max(0.55, Math.min(2.3, state.zoom - e.deltaY * 0.0012));
@@ -418,15 +432,10 @@ export function mountDrivetrainJoints(container) {
     const beta = (state.bendDeg * Math.PI) / 180;
     const cfg = JOINT_TYPES[state.type];
 
-    let speedRatio = 1.0;
-    if (!cfg.isCV) {
-      const sinB = Math.sin(beta);
-      const cosT = Math.cos(state.thetaIn);
-      speedRatio = Math.cos(beta) / (1 - sinB * sinB * cosT * cosT);
-    }
+    const speedRatio = cfg.isCV ? 1 : jointSpeedRatio(beta, state.thetaIn);
 
     const outRpm = state.rpm * speedRatio;
-    const ripplePct = cfg.isCV ? 0 : ((1 / Math.cos(beta) - Math.cos(beta)) * 100);
+    const ripplePct = cfg.isCV ? 0 : jointRipple(beta);
 
     state.history.push({ inR: state.rpm, outR: outRpm });
     if (state.history.length > 180) state.history.shift();

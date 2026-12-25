@@ -9,6 +9,8 @@
 //   suggest(ctx) -> [{ id, question }]    ask({ text | id, level, ctx }) -> Promise<reply>
 // so another answer source can replace createBuiltInBrain() without touching the window.
 
+import { JUST_IN_CASE, safetyReply, soundsPersonal } from './tinker-safety.js?v=1';
+
 const q = (id, question, keys, a) => ({ id, question, keys: keys.split(',').map((k) => k.trim()), ...a });
 
 const AUTOMATIC = q('automatic', 'How does an automatic gearbox work?', 'automatic,auto,automatic gearbox,automatic transmission,transmission,torque converter,converter,prnd,park,drive mode,lock up,oil drive', {
@@ -48,9 +50,9 @@ export const TINKER = {
         more: "Your foot pushes on a liquid called brake fluid, and the liquid carries the push along pipes to every wheel. Rubbing the disc turns the car's speed into heat. Rub your hands together fast and you'll feel the same thing! Racing brakes can get so hot that they glow orange.",
       }),
       q('parts', 'What are all these games about?', 'games about,all the games,what are these,what is this website,this site', {
-        say: "Each game is one part of a real car. There's bouncing (suspension), power (engines), spinning shafts (drivetrain), air (the wind tunnel) and tuning (the dyno).",
+        say: "Each game is one part of a real car. There's bouncing (suspension), power (engines), spinning shafts (drivetrain), air (the wind tunnel), tuning (the dyno) and stopping (the brakes).",
         simple: "Every game shows you a different bit inside a car.",
-        more: "The Suspension Lab keeps tyres on bumpy roads. The Engine Sim lets you work the pedals and gears. Iconic Engines has ten famous engines to rev. The Wind Tunnel shows how air pushes on cars. The Dyno measures how strong an engine is. The Drivetrain Lab shows joints that can bend while they spin.",
+        more: "The Suspension Lab keeps tyres on bumpy roads. The Engine Sim lets you work the pedals and gears. Iconic Engines has ten famous engines to rev. The Wind Tunnel shows how air pushes on cars. The Dyno measures how strong an engine is. The Drivetrain Lab shows joints that can bend while they spin. The Brake Lab shows how far a car needs to stop.",
       }),
       q('engineer', 'What does an engineer do?', 'engineer,engineers,job,mechanic', {
         say: "Engineers work out how to make things, and then how to make them better. They have an idea, test it, see what goes wrong, and try again. That's just what you do in these games!",
@@ -132,7 +134,7 @@ export const TINKER = {
         more: "If the top of the wheel leans in towards the car, that's called negative camber. Racing cars have a bit of it on purpose. In a corner, the car's weight pushes the outside tyre over, and the lean means it ends up flat right when it needs grip. Too much makes the tyre wear out on one side.",
         tryIt: 'Watch the Camber Angle number while the wheel goes over bumps.',
       }),
-      q('bottom', 'What does BOTTOM OUT mean?', 'bottom out,bottoming,bottomed,status,high load', {
+      q('bottom', 'What does BOTTOM OUT mean?', 'bottom out,bottoming,bottomed,status', {
         say: "It means the suspension ran out of room. The spring squashed as far as it could go, and then... clonk!",
         simple: "The spring got squashed all the way. Bonk!",
         more: "Real cars have rubber blocks called bump stops for this, so metal doesn't hit metal. To stop it happening, you can use a stiffer spring, more damping, or lift the car up so there's more room to move. Going slower over the bump helps too!",
@@ -142,7 +144,7 @@ export const TINKER = {
         say: "Hit a bump fast and the wheel gets thrown upwards. For a blink, nothing pushes it back down quickly enough, so the tyre is flying!",
         simple: "The bump throws the wheel up, like a ball. Then it lands again.",
         more: "A heavy wheel is harder to stop once it's moving, so it flies for longer. That's why engineers make wheels and brakes as light as they can. The solid axle is the heaviest one here, because both wheels and the big bar move together.",
-        tryIt: 'Press Slow motion on the Curb road, then turn Rig Speed up until Status says TYRE IN THE AIR.',
+        tryIt: 'Press Slow motion on the Kerb road, then turn Rig Speed up until Status says TYRE IN THE AIR.',
       }),
       q('susp-bounce', 'What does Natural bounce mean?', 'natural bounce,bounce per second,frequency,what the wheel feels', {
         say: "Every car has its own favourite bouncing speed. Push it down, let go, and it bobs up and down at that speed.",
@@ -241,7 +243,7 @@ export const TINKER = {
       q('afr', 'What is the Air-Fuel Ratio?', 'afr,air fuel,fuel ratio,mixture,rich,lean,petrol', {
         say: "It's how much air you mix with the petrol. 12.8 to 1 means 12.8 kilos of air for every 1 kilo of petrol. It's like a recipe: get it wrong and the cake is rubbish!",
         simple: "It's the recipe for the bang. You need lots of air and a little bit of petrol.",
-        more: "Too much petrol is called 'rich', and too much air is called 'lean'. At about 14.7 to 1, all the petrol and all the air get used up. But for the most power, engines like a little extra petrol, around 12.5 to 1. It also helps keep things cool inside.",
+        more: "Too much petrol is called 'rich', and too much air is called 'lean'. At about 14.7 to 1, all the petrol and all the air get used up. But for the most power, engines like a little extra petrol, around 12.6 to 1. It also helps keep things cool inside.",
         tryIt: 'Slide the AFR to each end and see what happens to the Power number.',
       }),
       q('final', 'What is the Final Drive?', 'final drive,final drive ratio,final', {
@@ -264,9 +266,9 @@ export const TINKER = {
     select: '#ico-select',
     picks: {
       v4_motogp: q('p-motogp', "What's special about the MotoGP V4?", 'motogp,moto gp,v4,motorbike,bike', {
-        say: "It's a racing motorbike engine! It has only four small pistons, but here it spins up to 16,500 times a minute. That's crazy fast.",
+        say: "It's a racing motorbike engine! It has only four pistons, and they move a very short way, but here it spins up to 16,500 times a minute. That's crazy fast.",
         simple: "A tiny racing bike engine that spins super-duper fast!",
-        more: "Small pistons are light, so they can change direction really quickly. That's how it can rev so high. The V shape makes it skinny, so it fits in a bike. The bangs aren't evenly spaced either. Riders like that because it can help the back tyre grip.",
+        more: "Each piston only travels 48.5 mm (that's called the stroke), so it can turn round really quickly. That's how it can rev so high. The V shape makes it skinny, so it fits in a bike. The bangs aren't evenly spaced either. Riders like that because it can help the back tyre grip.",
         tryIt: 'Hold THROTTLE and see how high the RPM goes.',
       }),
       i4_k20: q('p-k20', "What's special about the Honda K20A?", 'k20,k20a,honda,vtec,civic', {
@@ -364,6 +366,92 @@ export const TINKER = {
     ],
   },
 
+  'brake-lab': {
+    hello: "Screeech! Ask me how cars stop, and why it takes so far.",
+    select: '#br-road',
+    picks: {
+      dry: q('p-dry', 'How do tyres grip a dry road?', 'dry road,dry', {
+        say: "Rubber is soft, so it squashes into all the tiny bumps in the road and holds on. A dry road is the grippiest one here.",
+        simple: "Soft rubber holds on to the bumpy road. Dry is best!",
+        more: "In this lab a dry tyre can pull almost as hard as the car presses it down. Engineers call that a grip number (friction coefficient) of about 1. Real tyres and roads change a lot, so take it as a typical figure for a good tyre on good tarmac.",
+        tryIt: 'Stop on the dry road first, then pick another road. The faint car shows where you stopped last time.',
+      }),
+      wet: q('p-wet', 'Why is a wet road slippery?', 'wet road,wet,rain,puddle,water', {
+        say: "Water gets between the rubber and the road, so the tyre can't hold on as well. The grooves in a tyre are there to squeeze the water out of the way.",
+        simple: "Water gets in the way, so the tyres can't hold on as well.",
+        more: "If the water is deep and the car is fast, the tyres can float right up on top of it. That's called aquaplaning, and then there's hardly any grip at all. This lab doesn't have water that deep. The Highway Code says to leave at least twice as much room in the wet.",
+        tryIt: 'Pick Wet road and stop with ABS on. Then switch ABS off and try again.',
+      }),
+      snow: q('p-snow', 'Why is it hard to stop on snow?', 'snow,snowy', {
+        say: "Snow breaks and slides under the tyre, so there's not much to hold on to. In this lab it has less than a third of the dry road's grip.",
+        simple: "Snow slides about, so the tyres slide too.",
+        more: "Winter tyres use softer rubber and lots of tiny cuts that grab the snow. A locked wheel can even stop a bit sooner in deep snow, because it pushes up a little wall of snow in front of it. But a locked wheel can't steer, so ABS is still a good friend.",
+        tryIt: 'Find a speed that stops within 35 metres on snow.',
+      }),
+      ice: q('p-ice', 'Why is ice so slippery?', 'ice,icy,slippery', {
+        say: "Ice is very smooth, and its top layer is slippery all by itself. In this lab, ice has only about a tenth of the dry road's grip!",
+        simple: "Ice is super smooth. There's almost nothing to hold on to!",
+        more: "Scientists still study exactly why ice is slippery. The very top layer acts a bit like a liquid, even when it's freezing cold. The Highway Code says it can take TEN times as far to stop on an icy road. In this lab it's about nine times, because the air helps to slow the car on such a long slide.",
+        tryIt: 'Pick Ice and guess how far the car will slide. Put the cone there and press Go!',
+      }),
+    },
+    questions: [
+      q('br-abs', 'What does ABS do?', 'abs,anti lock,antilock,anti lock brakes,anti-lock,pulsing,buzzing', {
+        say: "It stops the wheels from locking. If a wheel is about to stop turning, ABS lets go of the brake for a moment, then squeezes again, many times a second. So the tyre keeps its grip and you can still steer.",
+        simple: "It lets go and squeezes, lets go and squeezes, super fast. So the wheels keep rolling!",
+        more: "The ABS here lets go when a tyre slips more than about 20%, or when a wheel is slowing much too fast. It's a simple version, not one maker's own. ABS doesn't always stop you sooner! In this lab it helps a lot on the wet road, but on the other roads locked wheels stop a little sooner. That can happen on real snow and loose gravel too. What ABS always tries to do is keep the steering working.",
+        tryIt: 'Pick Wet road and try ABS on, then off. Watch the words under the wheels.',
+      }),
+      q('br-lock', "Why can't you steer with locked wheels?", 'locked,lock up,lock,locking,skid,skidding,slide,sliding,steer', {
+        say: "A rolling tyre can pull the car sideways, and that's how steering works. A tyre that has stopped turning just slides the way the car is already going, wherever you point it.",
+        simple: "Rolling tyres can steer. Sliding tyres just slide!",
+        more: "A tyre only has so much grip to share between stopping and turning. When it's locked, all of its grip pulls straight back against the slide, so there's none left to turn with. If the back wheels lock first, the car can spin round. This lab only drives in a straight line, so you won't see that here, but car makers set the brakes to stop it happening.",
+        tryIt: 'Switch ABS off, set Brake Push to 100% and watch for LOCKED under the wheels.',
+      }),
+      q('br-speed', 'Why does going faster take so much longer to stop?', 'faster,speed,twice as fast,four times,energy,how far,distance,stopping distance,braking distance', {
+        say: "A moving car is full of energy, and the brakes have to turn all of it into heat. Go twice as fast and there's FOUR times as much energy, so you need about four times the distance!",
+        simple: "Twice as fast needs four times as far. Whoa!",
+        more: "The energy is half the mass times the speed squared. The tyres can only pull so hard, so distance = speed x speed / (2 x grip x gravity). At 80 km/h, which is 22.2 metres a second, with a grip of 1, that's about 25 metres. The lab gets a bit more, because the brakes take a moment to bite and ABS isn't perfect.",
+        tryIt: 'Stop from 40 km/h, then from 80. Is it about four times as far?',
+      }),
+      q('br-think', 'What is thinking distance?', 'thinking,thinking distance,reaction,react,highway code,driver', {
+        say: "It's how far the car goes before the driver's foot even reaches the brake! You have to see the danger, decide to stop and move your foot. All that time, the car is still going at full speed.",
+        simple: "It's how far you go while your brain says 'STOP!'",
+        more: "The Highway Code uses one foot, about 30 centimetres, for each mile an hour. That's about two thirds of a second. Lots of people need longer, especially if they're tired or looking at a phone. Its braking distances are longer than this lab's too, because our car has good tyres, good brakes and a perfect road.",
+        tryIt: 'Slide Speed up and watch the Highway Code number. The first part is thinking, the second is braking.',
+      }),
+      q('br-front', 'Why do the front brakes work harder?', 'front brakes,front wheels,nose,dive,dips,weight,weight transfer,balance', {
+        say: "When you brake, the car tips forwards a little, just like you do. That presses the front tyres down harder, so they get more grip and can do more of the stopping.",
+        simple: "The car leans forwards, so the front tyres do most of the work.",
+        more: "It's called weight transfer (or load transfer). The amount is mass x slowing x height of the centre of mass (the middle of the car's weight), divided by the wheelbase (the distance from the front wheels to the back wheels). In this lab's car, a hard stop moves about 280 kg from the back tyres to the front. So 84% of the braking here is at the front.",
+        tryIt: 'Press Go! and watch the nose dip when the brakes come on.',
+      }),
+      q('br-heat', 'Where does all the speed go?', 'heat,hot,where does the speed go,energy go,tyre smoke,tire smoke,smoke from the tyres,brake discs', {
+        say: "Into heat! The brake pads rub the discs, and the rubbing makes them hot, like rubbing your hands together. If the wheels lock, the tyres rub the road instead, and that's what makes the smoke.",
+        simple: "The brakes rub, and rubbing makes heat. Hot, hot, hot!",
+        more: "Energy never disappears, it only changes. This car at 80 km/h has about 350 kilojoules of moving energy, enough to boil roughly a litre of cold water. Electric cars can do something clever: they use the motor as a generator and put part of that energy back in the battery.",
+        tryIt: 'Pick Dry road, switch ABS off and look for the smoke.',
+      }),
+      q('br-slip', 'What does the grip graph show?', 'graph,slip,wheel slip,curve,grip graph,magic formula,friction coefficient,coefficient', {
+        say: "It shows how well a tyre holds on as its wheel starts to slip. A little bit of slip is good! Grip climbs to a peak, then drops as the wheel gets close to locking.",
+        simple: "A tiny bit of slip is best. Too much, and the tyre lets go!",
+        more: "Slip is 0% when the wheel rolls freely and 100% when it's locked. The curve is called the Magic Formula. That's its real name! Engineers fit it to tyre tests, because rubber is too complicated for a simple sum. ABS tries to keep each wheel near the top of the curve, without knowing which road it's on.",
+        tryIt: 'Open More numbers, press Go! and watch the two dots move along the line.',
+      }),
+      q('br-balance', 'What is brake balance?', 'brake balance,balance,bias,brake bias,front and back,rear brakes', {
+        say: "It's how the braking is shared between the front and back wheels. The front tyres are pressed down harder when you brake, so they should do more of the work.",
+        simple: "Front brakes do more, because the car leans on them.",
+        more: "The perfect share matches the load on the tyres at that moment. A hard stop on a dry road needs more at the front than a gentle stop on ice does. Car makers set it so the front locks first: sliding straight on is safer than spinning round.",
+        tryIt: 'Open More numbers, set Brake Balance to 50% and switch ABS off. Then press Go!',
+      }),
+      q('br-gravel', 'What about gravel?', 'gravel,sand,mud,dirt,grass', {
+        say: "Gravel is a funny one! A locked wheel digs in and pushes up a little pile of stones in front of it, and that helps to stop the car. So ABS can take further on gravel.",
+        simple: "Locked wheels dig into the stones and stop sooner. But you can't steer!",
+        more: "Tests by the American road safety agency found that ABS cars took further to stop on loose gravel. This lab leaves gravel out on purpose, because its tyre maths doesn't know about digging in. It would give you the wrong answer, and good engineers say when their maths doesn't fit.",
+      }),
+    ],
+  },
+
   'wind-tunnel': {
     hello: "Hold on to your hat! Ask me how air pushes on cars.",
     select: '#ae-profile',
@@ -378,7 +466,7 @@ export const TINKER = {
         say: "This is a road car turned into a racer. Its low nose, splitter and big back wing make the air push it down, so it grips better in corners.",
         simple: "Its wing makes the air push it down, so it sticks to the track.",
         more: "The splitter is the flat lip at the front. Air piles up and pushes on top of it, while fast air rushes underneath and pulls down. The rear wing does the same job at the back. Racing teams have to match the two, or one end of the car will slide first.",
-        tryIt: 'Try to get Aero Balance to about 45 to 50% front.',
+        tryIt: 'Try to get Aero Balance to about 45 to 50% front. That suits the race cars.',
       }),
       lmp: q('p-lmp', 'How does air push on the Le Mans car?', 'le mans,lmp,prototype', {
         say: "It's super smooth and low, so it slips through the air easily. It also gets pushed down hard. That's great for a race that lasts 24 hours!",
@@ -421,7 +509,7 @@ export const TINKER = {
       q('balance', 'What is Aero Balance?', 'balance,aero balance,front rear,understeer,oversteer', {
         say: "It tells you how the push-down is shared between the front and the back. If one end gets too little, that end slides first.",
         simple: "It's like a see-saw. You want both ends to get a fair share.",
-        more: "Not enough push at the front and the car goes straight on when you want to turn. That's called understeer. Not enough at the back and the tail swings round. That's oversteer. A little less at the front than the back keeps the car steady, so aim for 45 to 50% front.",
+        more: "Not enough push at the front and the car goes straight on when you want to turn. That's called understeer. Not enough at the back and the tail swings round. That's oversteer. A little less at the front than the back keeps the car steady, so aim for 45 to 50% front on the race cars. The best number is different for every car.",
         tryIt: 'Use just the splitter and wing to get to 45 to 50% front.',
       }),
       q('seesaw', 'Why does the rear wing lift the nose?', 'nose lifting,tail lifting,lifting,see saw,seesaw', {
@@ -609,10 +697,7 @@ export const TINKER = {
 };
 
 // ---------- small talk (typed only) ----------
-const CARE = "That sounds like something to tell a grown-up you trust, like a parent or a teacher. Please go and talk to them now. They'll want to help you.";
 const SMALL_TALK = [
-  [/\b(kill|hurt|cut) (myself|me)\b|\b(want|wanna) to die\b|\b(hits|hurts|hurting|touched|touching) me\b|\bi( a|')?m (being )?(sad|scared|lonely|hurt|bullied|frightened)\b|\bi feel (sad|scared|lonely|bad|unsafe)\b/, CARE],
-  [/\b(my (name|address|phone|school|password) is|i live (at|in))\b/, "Ooh, keep that private! You don't need to tell me anything about you. I'm just here for car stuff."],
   [/^(hi|hiya|hello|hey|yo)\b/, "Hi! Tap a question, or type one about cars."],
   [/\b(who|what) are you\b|\byour name\b|\bare you (real|a robot|human|ai)\b/, "I'm Tinker! I'm a gear who lives in this garage. I'm not a real person. I know a bunch of answers about the games here, but I don't know everything."],
   [/^(thanks|thank you|thx|ta|cool|wow|awesome|nice|ok|okay)\b/, "Any time! What do you want to know next?"],
@@ -670,17 +755,21 @@ export function createBuiltInBrain() {
     },
     async ask({ id, text = '', level = 'normal', lastId, ctx }) {
       if (id) return reply(find(id, ctx), level);
+      // a child who may need help comes before everything else, then private details
+      const first = safetyReply(text);
+      if (first) return { text: first };
       const t = clean(text).trim();
       const last = lastId && find(lastId, ctx);
       if (last && /^(simpler|make it simpler|easier|i dont (get|understand)( it| that)?|huh|what)$/.test(t)) return reply(last, 'simple');
       if (last && /^(more|tell me more|go on|why|keep going|bigger answer)$/.test(t)) return reply(last, 'more');
       const raw = text.toLowerCase().replace(/’/g, "'").trim();
-      for (const [re, line] of SMALL_TALK) {
-        if (re.test(raw) && (line === CARE || !match(text, ctx) || /private/.test(line))) return { text: line };
-      }
       const e = match(text, ctx);
-      if (e) return reply(e, level);
-      return { text: "Hmm, I don't know that one! I only know about the cars and machines in this garage. Try one of these questions. If something is stuck, press Help at the top.", unknown: true };
+      const chat = !e && SMALL_TALK.find(([re]) => re.test(raw));
+      const found = e ? reply(e, level) : chat ? { text: chat[1] } : null;
+      // the word list misses things, so anything that sounds like home or feelings also gets the way to find help
+      const longChat = chat && t.split(' ').length > 2; // "hi" can be the start of something hard to say
+      if (found) return soundsPersonal(text) || longChat ? { ...found, text: `${found.text} ${JUST_IN_CASE}` } : found;
+      return { text: `Hmm, I don't know that one! I only know about the cars and machines in this garage. Try one of these questions. If the game is stuck, press Help at the top. ${JUST_IN_CASE}`, unknown: true };
     },
   };
 }

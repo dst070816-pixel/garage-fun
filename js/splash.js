@@ -2,7 +2,7 @@
 // door and the camera follows the car inside, then the menu appears.
 //   sunset-scene.js draws it, lofi.js plays it; this file is the words, buttons and timing.
 
-import { audio } from './audio.js?v=10';
+import { audio } from './audio.js?v=11';
 import { createSunsetScene } from './sunset-scene.js?v=2';
 import { createLofi } from './lofi.js?v=1';
 
@@ -101,7 +101,7 @@ export function mountSplash(onEnter) {
   }
   // Browsers keep a page silent until it is touched, so try now and again on every touch.
   function wakeSound() {
-    if (lofi || done) return;
+    if (lofi || done || document.hidden) return;
     const ctx = audio.ensureContext();
     if (!ctx) return;
     if (ctx.state === 'running') startLofi();

@@ -1,7 +1,7 @@
 // The dyno cell in 3D: a road car strapped down with its driven wheels on two heavy steel rollers.
 // Nose at -x, sizes in mm.
 import { THREE, V3, gl, extrude, box, rodZ, lathe, poly, member, tube, part, painted, draw3D } from './kit3d.js?v=1';
-import { buildCar } from './car3d.js?v=1';
+import { buildCar } from './car3d.js?v=2';
 
 const PI = Math.PI;
 const WB = 2600;

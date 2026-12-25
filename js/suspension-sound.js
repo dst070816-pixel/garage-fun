@@ -3,7 +3,7 @@
 // come from the lab's own numbers each frame. No beeps either: every hit is a short push that shakes a set of
 // tyre, steel and body-panel resonances, the way a real one does.
 // renderHit, renderGrain and renderRoad are plain maths and run in node.
-import { audio } from './audio.js?v=10';
+import { audio } from './audio.js?v=11';
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 

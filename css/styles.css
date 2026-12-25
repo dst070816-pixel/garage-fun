@@ -1,3 +1,7 @@
+/* Our own copies, so no other company hears about each visit. Licence: css/fonts/LICENSE.txt */
+@font-face { font-family: 'Space Grotesk'; src: url(fonts/space-grotesk.woff2) format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(fonts/jetbrains-mono.woff2) format('woff2'); font-weight: 100 800; font-display: swap; }
+
 :root {
   color-scheme: light; /* the site has one light design */
   --bg: #f6f4ec;
@@ -22,6 +26,7 @@
   box-sizing: border-box;
 }
 
+html { scroll-padding: 80px 0 calc(var(--guide-h, 0px) + 24px); } /* keep what has focus clear of the header and the guide */
 html, body {
   margin: 0;
   padding: 0;
@@ -192,6 +197,7 @@ select:focus-visible {
 .game-card:hover .card-cta { background: #fff; }
 .hub-footer { max-width: 1240px; margin: 0 auto; padding: 32px 24px 0; font-size: 15px; color: var(--haze); }
 .hub-footer p { margin: 0; }
+@media (min-width: 1001px) { body:not(.tinker-open) .game-card:last-child:nth-child(3n + 1) { grid-column: 2; } } /* one left over goes in the middle */
 @media (max-width: 1000px) { .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1100px) and (max-width: 1420px) { .tinker-open .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
@@ -230,6 +236,9 @@ select:focus-visible {
 .drive-panel .panel-title { margin-bottom: 4px; font-size: 18px; }
 .drive-panel .panel-note { margin-bottom: 12px; }
 .drive-pedals { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 10px; }
+.turn-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.turn-btns.is-row { margin-top: 12px; }
+.turn-btns .retro-btn { min-width: 48px; }
 .drive-pedals .panel-title { margin-bottom: 6px; }
 .drive-pedals .btn-row:first-of-type { flex-wrap: nowrap; }
 .drive-pedals .pedal { padding: 8px 6px; min-width: 0; }
@@ -279,6 +288,17 @@ label.control-label { margin-bottom: 8px; }
 .is-compact .control-group:last-child { margin-bottom: 0; }
 .control-hint { margin: 10px 0 0; color: var(--haze); font-size: 15px; line-height: 1.4; }
 .more-panel { margin-top: 14px; padding: 0 22px; border-radius: 20px; background: var(--plum); color: var(--cream); }
+.more-panel .control-group { max-width: 520px; margin: 18px 0; }
+.more-title { margin: 22px 0 8px; font-size: 17px; }
+.sums { margin: 0; display: grid; gap: 12px; }
+.sums dt { font-weight: 700; }
+.sums dd { margin: 2px 0 0; color: var(--haze); overflow-wrap: anywhere; }
+.sums dd strong { color: var(--cream); font-variant-numeric: tabular-nums; }
+.more-list { margin: 0 0 18px; padding-left: 20px; color: var(--haze); line-height: 1.5; }
+#br-graph { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px 0 14px; }
+#br-shared { margin-top: 12px; }
+#br-address { margin: 8px 0 14px; background-image: none; }
+#br-address[hidden] { display: none; }
 .more-panel summary { padding: 14px 0; font-weight: 500; font-size: 16px; cursor: pointer; }
 .more-panel[open] { padding-bottom: 18px; }
 .more-panel canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--dusk); }
@@ -445,3 +465,13 @@ body.splash-open { overflow: hidden; }
 }
 .restart-veil.is-on { opacity: 1; }
 .restart-spinner { width: 46px; height: 46px; border-radius: 50%; border: 5px solid rgba(255,255,255,.2); border-top-color: var(--glow); animation: tkSpin .7s linear infinite; }
+
+.lab-problem { max-width: 1192px; margin: 24px auto 0; padding: 16px 20px; border-radius: 16px; background: var(--cream); color: var(--dusk); font-size: 18px; }
+.hub-footer a, .grown-ups a { color: var(--glow); }
+.hub-footer a { display: inline-block; padding: 10px 6px; }
+
+/* grown-ups.html */
+.grown-ups { max-width: 720px; margin: 0 auto; padding: 32px 24px 64px; font-size: 18px; line-height: 1.55; }
+.grown-ups h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.03em; }
+.grown-ups h2 { margin-top: 36px; font-size: 24px; }
+.grown-ups :focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }

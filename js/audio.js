@@ -199,6 +199,18 @@ class RetroAudio {
     this.workletLoading = null;
     this.responses = new Map();
     this.releases = new Map();
+
+    // Pictures stop when the page is hidden, but sound would carry on: nobody wants to hunt for the tab that is revving.
+    this.asleep = false;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.ctx && this.ctx.state !== 'closed') {
+        this.asleep = true;
+        this.ctx.suspend().catch(() => {});
+      } else if (!document.hidden && this.asleep) {
+        this.asleep = false;
+        this.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   // ---------- context & buses ----------
@@ -244,7 +256,7 @@ class RetroAudio {
       this.buildBuses();
       this.loadWorklet();
     }
-    if (this.ctx.state === 'suspended') {
+    if (!['running', 'closed'].includes(this.ctx.state) && !this.asleep) { // 'suspended', or 'interrupted' by a call on an iPhone
       this.ctx.resume().then(() => {
         if (this.musicEnabled && !this.musicStarted) this.startMusic();
       }).catch(() => {});
@@ -925,6 +937,15 @@ class RetroAudio {
       this.metal(out, t + 0.003, 310 + Math.random() * 40, 0.06 * s, 0.22);
       this.tone(out, t + 0.01, 0.5, { type: 'sine', freq: 2900 + Math.random() * 300, gain: 0.008 * s, attack: 0.003 });
     }
+  }
+
+  // ABS working: the soft knock of its valves, felt through the pedal. Kept apart from playThud so it never hides a real hit.
+  playAbsPulse() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.enabled) return;
+    const t = ctx.currentTime;
+    this.tone(this.sfx(), t, 0.12, { type: 'sine', freq: 90, freqEnd: 48, gain: 0.12, attack: 0.002 });
+    this.noise(this.sfx(), t, 0.04, { type: 'bandpass', freq: 520, q: 1.1, gain: 0.04, attack: 0.001 });
   }
 
   playTireSkid(intensity = 0.5) {

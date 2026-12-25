@@ -2,7 +2,7 @@
 .guide {
   position: fixed; z-index: 44; left: 18px; right: 132px; bottom: 14px; max-width: 900px; margin: 0 auto;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px;
-  padding: 20px 20px 16px 24px; overflow: hidden; border-radius: 22px; color-scheme: dark;
+  padding: 20px 20px 16px 24px; max-height: 50dvh; overflow: hidden auto; border-radius: 22px; color-scheme: dark;
   background: var(--cream); color: var(--dusk); font-family: var(--font-sans); box-shadow: 0 14px 44px rgba(24,10,30,.6);
 }
 .guide[hidden], .guide-ring[hidden], .guide [hidden] { display: none; }

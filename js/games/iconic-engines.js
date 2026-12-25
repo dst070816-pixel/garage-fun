@@ -1,127 +1,17 @@
-import { audio } from '../audio.js?v=10';
-import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=8';
+import { audio } from '../audio.js?v=11';
+import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=9';
 import {
   crispContext, labBackdrop,
 } from '../render-kit.js?v=2';
 import { carFor, roadDrag } from '../road-load.js?v=1';
+import { boostAt, boostGain } from '../engine-torque.js?v=1';
+import { ICONIC_ENGINES, VTEC_RPM, iconicTorque } from '../iconic-specs.js?v=1';
+import { hpFrom } from '../dyno-physics.js?v=2';
 import { buildEngine, sparkAdvance, speedRipple, displaySpeed } from '../engine-physics.js?v=1';
-import { drawEngine, addTurning, drawFiringStrip, firingMarks, addViewButtons, rotaryMarks } from '../engine-view.js?v=5';
+import { drawEngine, addTurning, drawFiringStrip, firingMarks, addViewButtons, rotaryMarks } from '../engine-view.js?v=6';
 import { drawDial, drawLcd, dashPlate } from '../gauges.js?v=1';
 
 const BAY = { x: 10, y: 10, w: 592, h: 560 }; // where the engine stands on the canvas
-
-const ICONIC_ENGINES = {
-  v4_motogp: {
-    name: 'MotoGP 1.0L V4',
-    layout: 'v',
-    cyls: 4,
-    banks: 2,
-    baseTorque: 128,
-    peakRpm: 13500,
-    redline: 16500,
-    defaultBoost: 0,
-    note: '90° V4 screamer that revs to 16,500 RPM.',
-  },
-  i4_k20: {
-    name: 'Honda K20A VTEC (I4)',
-    layout: 'inline',
-    cyls: 4,
-    banks: 1,
-    baseTorque: 215,
-    peakRpm: 7200,
-    redline: 8600,
-    defaultBoost: 0,
-    note: 'High-revving DOHC Inline-4 with VTEC cam crossover at 5,800 RPM.',
-  },
-  i6_rb26: {
-    name: 'Nissan RB26DETT (I6)',
-    layout: 'inline',
-    cyls: 6,
-    banks: 1,
-    baseTorque: 390,
-    peakRpm: 6800,
-    redline: 8500,
-    defaultBoost: 16,
-    note: 'Iconic 2.6L Twin-Turbo Inline-6 built for boost.',
-  },
-  f6_gt3: {
-    name: 'Porsche 4.0L Flat-6',
-    layout: 'boxer',
-    cyls: 6,
-    banks: 2,
-    baseTorque: 470,
-    peakRpm: 7500,
-    redline: 9000,
-    defaultBoost: 0,
-    note: 'Naturally aspirated horizontally opposed Boxer-6.',
-  },
-  v8_coyote: {
-    name: 'Ford Coyote 5.0L V8',
-    layout: 'v',
-    cyls: 8,
-    banks: 2,
-    baseTorque: 560,
-    peakRpm: 5800,
-    redline: 7500,
-    defaultBoost: 0,
-    note: 'Classic 90° Crossplane DOHC V8 muscle.',
-  },
-  v8_flat: {
-    name: 'Ferrari 458 4.5L V8',
-    layout: 'v',
-    cyls: 8,
-    banks: 2,
-    baseTorque: 540,
-    peakRpm: 7600,
-    redline: 9000,
-    defaultBoost: 0,
-    note: 'Flat-plane crank V8 with razor-sharp throttle response.',
-  },
-  v10_lfa: {
-    name: 'Lexus LFA 4.8L V10',
-    layout: 'v',
-    cyls: 10,
-    banks: 2,
-    baseTorque: 480,
-    peakRpm: 7800,
-    redline: 9500,
-    defaultBoost: 0,
-    note: '72° V10 famous for its F1-like howl to 9,500 RPM.',
-  },
-  v12_enzo: {
-    name: 'Ferrari F140 6.5L V12',
-    layout: 'v',
-    cyls: 12,
-    banks: 2,
-    baseTorque: 710,
-    peakRpm: 7600,
-    redline: 9250,
-    defaultBoost: 0,
-    note: '65° naturally aspirated V12 symphony. Bang gaps go 65°, 55°, 65°, 55°.',
-  },
-  w16_bugatti: {
-    name: 'Bugatti 8.0L W16',
-    layout: 'w',
-    cyls: 16,
-    banks: 4,
-    baseTorque: 1250,
-    peakRpm: 5600,
-    redline: 7000,
-    defaultBoost: 22,
-    note: 'Quad-Turbo 16-cylinder W-configuration hypercar monster.',
-  },
-  rotary_13b: {
-    name: 'Mazda 13B Twin-Rotor',
-    layout: 'rotary',
-    cyls: 4,
-    banks: 1,
-    baseTorque: 265,
-    peakRpm: 7400,
-    redline: 9000,
-    defaultBoost: 12,
-    note: 'Spinning triangular Wankel rotor—no pistons, pure rpm.',
-  },
-};
 
 // The mechanics of each engine; see buildEngine() in engine-physics.js for what the fields mean.
 // Bore and stroke are the real sizes in mm (MotoGP is the 81 mm rule limit). Rods without a "rod" value and all cam
@@ -147,7 +37,6 @@ for (const [key, spec] of Object.entries(MECH)) {
   MECH[key] = buildEngine(spec);
   if (ICONIC_ENGINES[key].cyls !== MECH[key].cylinders.length) throw new Error(`cyl mismatch ${key}`);
 }
-const VTEC_RPM = 5800;
 
 const GEAR_RATIOS = {
   R: -3.2,
@@ -166,7 +55,7 @@ export function mountIconicEngines(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="ico-canvas" width="840" height="580"></canvas>
+          <canvas id="ico-canvas" width="840" height="580" role="img" aria-label="A cutaway of the chosen famous engine running, next to its dials."></canvas>
         </div>
 
         <div class="retro-panel drive-panel">
@@ -252,7 +141,7 @@ export function mountIconicEngines(container) {
         </div>
 
         <div class="info-note" id="ico-note">
-          Classic 90° Crossplane DOHC V8 muscle.
+          ${ICONIC_ENGINES.v8_coyote.note}
         </div>
       </aside>
     </div>
@@ -342,7 +231,7 @@ export function mountIconicEngines(container) {
     ratios: GEAR_RATIOS,
     finalDrive: () => state.finalDrive,
     redline: () => Math.max(4500, ICONIC_ENGINES[state.engineKey].redline + state.redOffset),
-    peakTorque: () => ICONIC_ENGINES[state.engineKey].baseTorque * (1 + (state.maxBoost / 14.7) * 0.85),
+    peakTorque: () => ICONIC_ENGINES[state.engineKey].baseTorque * boostGain(state.maxBoost),
     torqueAt: (rpm) => torqueAt(rpm, boostAt(rpm, state.maxBoost)) - frictionAt(rpm),
     note: (html) => { els.note.innerHTML = html; },
   });
@@ -378,17 +267,12 @@ export function mountIconicEngines(container) {
   const frictionAt = (rpm, key = state.engineKey) => (20 + (rpm / 1000) * 7) * Math.min(1, ICONIC_ENGINES[key].baseTorque / 250);
   /** Full-throttle twist in Nm. */
   function torqueAt(rpm, boostPsi, key = state.engineKey) {
-    const cfg = ICONIC_ENGINES[key];
-    const norm = (rpm - cfg.peakRpm) / (cfg.peakRpm * 0.75);
-    const ve = Math.max(0.35, 1 - 0.52 * norm * norm);
-    const vtecBoost = key === 'i4_k20' && rpm > VTEC_RPM ? 1.24 : 1.0;
-    return cfg.baseTorque * ve * vtecBoost * (1 + (boostPsi / 14.7) * 0.85);
+    return iconicTorque(key, rpm, boostPsi);
   }
 
   // One car per engine, sized for its factory settings, so more boost really does make it faster.
-  const boostAt = (rpm, max) => max * Math.max(0, Math.min(1, (rpm - 2200) / 3000));
   const cars = Object.fromEntries(Object.entries(ICONIC_ENGINES).map(([key, cfg]) => [key, carFor({
-    peakTorque: cfg.baseTorque * (1 + (cfg.defaultBoost / 14.7) * 0.85),
+    peakTorque: cfg.baseTorque * boostGain(cfg.defaultBoost),
     torqueAt: (rpm) => torqueAt(rpm, boostAt(rpm, cfg.defaultBoost), key) - frictionAt(rpm, key),
     redline: cfg.redline,
     topRatio: GEAR_RATIOS[7] * 3.73,
@@ -471,7 +355,7 @@ export function mountIconicEngines(container) {
     audio.updateEngine(state.rpm, state.throttle, cfg.cyls, state.running && state.rpm > 120, state.boostPsi, mech ? mech.sound : null,
       { voice: state.engineKey, cut: state.limiterCut });
 
-    const hp = Math.max(0, (engTorque * state.rpm) / 7127);
+    const hp = Math.max(0, hpFrom(engTorque, state.rpm));
     const speedKmh = Math.abs(state.wheelRpm) * 0.118;
 
     els.rpm.textContent = `${Math.round(state.rpm)} / ${redline}`;

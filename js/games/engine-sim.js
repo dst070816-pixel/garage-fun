@@ -1,11 +1,13 @@
-import { audio } from '../audio.js?v=10';
-import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=8';
+import { audio } from '../audio.js?v=11';
+import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=9';
 import {
   crispContext, labBackdrop, blockCasting, boltHead, instrumentPanel, withShadow, tube,
 } from '../render-kit.js?v=2';
+import { hpFrom } from '../dyno-physics.js?v=2';
 import { carFor, roadDrag } from '../road-load.js?v=1';
+import { boostAt, boostGain, crankTorque, mixtureShare } from '../engine-torque.js?v=1';
 import { buildEngine, sparkAdvance, speedRipple, displaySpeed } from '../engine-physics.js?v=1';
-import { drawEngine, addTurning, drawFiringStrip, firingMarks, addViewButtons } from '../engine-view.js?v=5';
+import { drawEngine, addTurning, drawFiringStrip, firingMarks, addViewButtons } from '../engine-view.js?v=6';
 import { drawDial, dashPlate } from '../gauges.js?v=1';
 
 const BAY = { x: 10, y: 10, w: 592, h: 520 }; // where the engine stands on the canvas
@@ -40,7 +42,7 @@ export function mountEngineSim(container) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="eng-canvas" width="840" height="636"></canvas>
+          <canvas id="eng-canvas" width="840" height="636" role="img" aria-label="A cutaway engine with its pistons, valves and crankshaft moving, next to its dials."></canvas>
         </div>
 
         <div class="retro-panel drive-panel">
@@ -216,7 +218,7 @@ export function mountEngineSim(container) {
     ratios: GEAR_RATIOS,
     finalDrive: () => state.finalDrive,
     redline: () => state.redline,
-    peakTorque: () => ENGINE_CONFIGS[state.layout].baseTorque * (1 + (state.maxBoost / 14.7) * 0.85),
+    peakTorque: () => ENGINE_CONFIGS[state.layout].baseTorque * boostGain(state.maxBoost),
     torqueAt: (rpm) => computeEngineTorque(rpm, 1, boostAt(rpm, state.maxBoost)) - frictionAt(rpm),
     note: setStatusNote,
   });
@@ -231,7 +233,7 @@ export function mountEngineSim(container) {
       state.rpm = Math.max(state.rpm, 950);
       els.btnIgnition.textContent = 'Engine: ON';
       els.btnIgnition.classList.add('retro-btn-primary');
-      setStatusNote('Engine started! Idle stabilized around 900 RPM.');
+      setStatusNote('The engine is on. It is ticking over (idling) at about 900 RPM.');
     } else {
       els.btnIgnition.textContent = 'Engine: OFF (Click to Start)';
       els.btnIgnition.classList.remove('retro-btn-primary');
@@ -293,19 +295,13 @@ export function mountEngineSim(container) {
 
   const frictionAt = (rpm) => 18 + (rpm / 1000) * 6.5;
   function computeEngineTorque(rpm, throttle, boostPsi, layout = state.layout) {
-    const cfg = ENGINE_CONFIGS[layout];
-    const norm = (rpm - cfg.peakRpm) / (cfg.peakRpm * 0.75);
-    const ve = Math.max(0.35, 1 - 0.55 * norm * norm);
-    const boostMult = 1 + (boostPsi / 14.7) * 0.85;
-    const afrPenalty = 1 - Math.abs(state.afr - 12.6) * 0.04;
-    return cfg.baseTorque * ve * boostMult * afrPenalty * throttle;
+    return crankTorque(ENGINE_CONFIGS[layout], rpm, boostPsi) * mixtureShare(state.afr) * throttle;
   }
 
   // One car per engine, sized for the lab's starting settings, so more boost really does make it faster.
-  const boostAt = (rpm, max) => max * Math.max(0, Math.min(1, (rpm - 2200) / 3000));
   const DYNO_ROLLERS = { inertia: 18, air: 0, brakes: 900 }; // indoors, so no wind
   const cars = Object.fromEntries(Object.entries(ENGINE_CONFIGS).map(([layout, cfg]) => [layout, carFor({
-    peakTorque: cfg.baseTorque * (1 + (state.maxBoost / 14.7) * 0.85),
+    peakTorque: cfg.baseTorque * boostGain(state.maxBoost),
     torqueAt: (rpm) => computeEngineTorque(rpm, 1, boostAt(rpm, state.maxBoost), layout) - frictionAt(rpm),
     redline: state.redline,
     topRatio: GEAR_RATIOS[6] * state.finalDrive,
@@ -387,7 +383,7 @@ export function mountEngineSim(container) {
     }
 
     if (state.dynoRunning) {
-      const hp = (engTorque * state.rpm) / 7127;
+      const hp = hpFrom(engTorque, state.rpm);
       state.dynoData.push({ rpm: state.rpm, hp, tq: engTorque });
       if (state.rpm >= state.redline - 150) {
         state.dynoRunning = false;
@@ -413,7 +409,7 @@ export function mountEngineSim(container) {
     audio.updateEngine(state.rpm, state.throttle, cfg.cyls, state.running && state.rpm > 120, state.boostPsi, mech.sound,
       { voice: state.layout, cut: state.limiterCut });
 
-    const hpNow = Math.max(0, (engTorque * state.rpm) / 7127);
+    const hpNow = Math.max(0, hpFrom(engTorque, state.rpm));
     const speedKmh = Math.abs(state.wheelRpm) * 0.118;
     els.rpm.textContent = `${Math.round(state.rpm)} / ${state.redline}`;
     els.speed.textContent = `${Math.round(speedKmh)} km/h`;

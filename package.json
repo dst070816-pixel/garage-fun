@@ -1,0 +1,11 @@
+{
+  "name": "garage-fun",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "check": "sh scripts/check.sh",
+    "test": "node tests/run.js",
+    "bump": "python3 scripts/bump.py"
+  }
+}

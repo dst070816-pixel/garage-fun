@@ -1,4 +1,27 @@
-// Drag across a 3D picture to walk round it; double-click puts it back. Vertical swipes still scroll the page on
+/** Turns a picture without dragging, by mouse, finger or keyboard. onTurn(x, y) gets -1, 0 or 1 for each way. */
+export function turnButtons(onTurn, onReset) {
+  const row = document.createElement('div');
+  row.className = 'turn-btns';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Turn the picture');
+  const add = (label, name, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'retro-btn retro-btn-sm';
+    b.textContent = label;
+    if (name) b.setAttribute('aria-label', name);
+    b.addEventListener('click', onClick);
+    row.append(b);
+  };
+  add('←', 'Turn left', () => onTurn(-1, 0));
+  add('→', 'Turn right', () => onTurn(1, 0));
+  add('↑', 'Turn up', () => onTurn(0, -1));
+  add('↓', 'Turn down', () => onTurn(0, 1));
+  if (onReset) add('Put it back', '', onReset);
+  return row;
+}
+
+// Drag across a 3D picture to walk round it; double-click puts it back. The buttons under it do the same. Vertical swipes still scroll the page on
 // touch screens. look.turn = { yaw, pitch } in degrees, look.turned = true once someone has really dragged.
 export function addTurning(canvas, frame, look, { ready = () => true, yaw = [-75, 75], pitch = [-60, 60] } = {}) {
   look.turn = { yaw: 0, pitch: 0 };
@@ -11,6 +34,18 @@ export function addTurning(canvas, frame, look, { ready = () => true, yaw = [-75
   const keep = (v, [lo, hi]) => Math.max(lo, Math.min(hi, v));
   let from = null;
   canvas.style.touchAction = 'pan-y';
+  const buttons = turnButtons((x, y) => {
+    look.turned = true;
+    look.turn = { yaw: keep(look.turn.yaw + x * 15, yaw), pitch: keep(look.turn.pitch + y * 12, pitch) };
+  }, () => { look.turn = { yaw: 0, pitch: 0 }; });
+  buttons.classList.add('is-row');
+  canvas.closest('.canvas-frame').after(buttons);
+  // only offered once the picture can turn; without 3D it never can
+  const offer = () => {
+    buttons.style.visibility = ready() ? '' : 'hidden';
+    if (!ready() && buttons.isConnected) setTimeout(offer, 200);
+  };
+  offer();
   canvas.addEventListener('pointerdown', (e) => {
     if (!ready() || !inside(e)) return;
     from = { x: e.clientX, y: e.clientY, ...look.turn };
@@ -58,7 +93,7 @@ export function lab3d(load) {
 // Small words over a 3D picture, with a dark edge so they stay readable.
 export function dragHint(ctx, x, y, text = 'Drag to look around') {
   ctx.save();
-  ctx.font = '600 11px "Outfit", sans-serif';
+  ctx.font = '600 11px "Space Grotesk", sans-serif';
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 4;

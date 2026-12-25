@@ -26,3 +26,19 @@ document.addEventListener('keydown', (e) => {
   setOpen(false);
   button.focus();
 }, true);
+
+// Letters, numbers and Space work the pedals and gears. People who speak to their computer, or whose keys slip, can turn that off.
+const keysToggle = document.getElementById('keys-toggle');
+let keysOn = true;
+try { keysOn = localStorage.getItem('garage.keys') !== 'off'; } catch { /* no storage: on */ }
+const paintKeys = () => {
+  keysToggle.textContent = keysOn ? 'Keyboard driving on' : 'Keyboard driving off';
+  keysToggle.setAttribute('aria-pressed', String(keysOn));
+};
+paintKeys();
+keysToggle.addEventListener('click', () => {
+  keysOn = !keysOn;
+  try { localStorage.setItem('garage.keys', keysOn ? 'on' : 'off'); } catch { /* fine, on again next time */ }
+  paintKeys();
+});
+export const keysDrive = () => keysOn;

@@ -2,11 +2,11 @@
 // The menu pushes in towards the card while its picture grows to fill the screen, the lab loads
 // behind it, then a part from that lab uncovers it. A click, Enter, Space or Escape skips it.
 // The parts are pictures of lit 3D models, made with /transition-parts, so nothing heavy runs here.
-import { drawCover, studio, COVER_W, COVER_H, PHOTOS } from './covers.js?v=8';
+import { drawCover, studio, COVER_W, COVER_H, PHOTOS } from './covers.js?v=9';
 import { drawDial } from './gauges.js?v=1';
 import { alpha } from './render-kit.js?v=2';
-import { audio } from './audio.js?v=10';
-import { suspensionSound } from './suspension-sound.js?v=4';
+import { audio } from './audio.js?v=11';
+import { suspensionSound } from './suspension-sound.js?v=5';
 
 const GROW = 0.6; // seconds
 const REVEAL = 1.35;
@@ -134,6 +134,36 @@ function windFront(k) {
 }
 
 const SCENES = {
+  // The car slides away and pulls the picture off after it, in a cloud of tyre smoke.
+  'brake-lab'({ ctx, W, H, p, picture, place, once }) {
+    const [x0, y0] = place(118, 85); // exactly over the car in the picture
+    const [x1, y1] = place(358, 160);
+    const [cw, ch] = [x1 - x0, y1 - y0];
+    const shift = easeIn(span(p, 0.36, 1)) * (Math.max(0, x0) + cw) * 1.25;
+    if (p > 0.36) once('skid', () => audio.playTireSkid(1));
+    const edge = p < 0.42 ? mix(W * 1.1, x0 + 1, easeInOut(span(p, 0, 0.42))) : x0 + 1 - shift; // never behind the bumper once it moves
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, Math.min(edge, x0 + 1 - shift + (p < 0.42 ? W * 2 : 0)), H);
+    ctx.clip();
+    picture();
+    ctx.restore();
+    ctx.save();
+    for (let i = 0; i < 16; i++) { // the smoke along the edge
+      const y = H * ((i * 0.618) % 1);
+      const r = H * (0.12 + 0.1 * ((i * 0.37) % 1));
+      const x = edge + r * 0.5 * Math.sin(i * 2.4 + p * 5);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255,238,222,0.5)');
+      g.addColorStop(1, 'rgba(255,238,222,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const car = PHOTOS['brake-lab'];
+    if (car.naturalWidth) ctx.drawImage(car, x0 - shift, y0, cw, ch);
+    ctx.restore();
+  },
+
   // A race wheel rolls across, over a bump, with the evening light following it.
   'suspension-lab'({ ctx, W, H, p, picture, once }) {
     const R = H * 0.62;

@@ -1,18 +1,21 @@
-import { mountSplash } from './splash.js?v=7';
-import { mountTrinkets } from './trinkets.js?v=5';
+import { mountSplash } from './splash.js?v=8';
+import { mountTrinkets } from './trinkets.js?v=6';
 import { mountSunsetWindow } from './sunset-scene.js?v=2';
-import { drawCover } from './covers.js?v=8';
-import { playGameTransition } from './game-transition.js?v=10';
-import { audio, PLAYLISTS } from './audio.js?v=10';
-import { mountTinker } from './tinker.js?v=13';
-import { mountHelp } from './help.js?v=11';
-import { mountGuide } from './guide.js?v=12';
-import { mountSuspensionLab } from './games/suspension-lab.js?v=15';
-import { mountEngineSim } from './games/engine-sim.js?v=18';
-import { mountIconicEngines } from './games/iconic-engines.js?v=22';
-import { mountWindTunnel } from './games/wind-tunnel.js?v=8';
-import { mountDynoTuner } from './games/dyno-tuner.js?v=16';
-import { mountDrivetrainJoints } from './games/drivetrain-joints.js?v=10';
+import { drawCover } from './covers.js?v=9';
+import { playGameTransition } from './game-transition.js?v=11';
+import { audio, PLAYLISTS } from './audio.js?v=11';
+import { mountTinker } from './tinker.js?v=14';
+import { mountHelp } from './help.js?v=12';
+import { mountGuide } from './guide.js?v=13';
+import { readSetup } from './setup-link.js?v=1';
+import { nameSliders } from './control-names.js?v=1';
+import { mountSuspensionLab } from './games/suspension-lab.js?v=16';
+import { mountEngineSim } from './games/engine-sim.js?v=19';
+import { mountIconicEngines } from './games/iconic-engines.js?v=23';
+import { mountWindTunnel } from './games/wind-tunnel.js?v=9';
+import { mountDynoTuner } from './games/dyno-tuner.js?v=17';
+import { mountDrivetrainJoints } from './games/drivetrain-joints.js?v=11';
+import { mountBrakeLab } from './games/brake-lab.js?v=1';
 
 const GAMES = [
   {
@@ -178,6 +181,23 @@ const GAMES = [
       </svg>
     `,
   },
+  {
+    id: 'brake-lab',
+    title: 'Brake Lab',
+    desc: 'Pick a road, set the speed and press Go! Will the car stop before the cone?',
+    mount: mountBrakeLab,
+    art: `
+      <svg viewBox="0 0 320 168" xmlns="http://www.w3.org/2000/svg">
+        <rect width="320" height="168" fill="#8a4f78"/>
+        <rect y="112" width="320" height="56" fill="#454952"/>
+        <path d="M20 131 H140" stroke="#16161a" stroke-width="6"/>
+        <path d="M96 122 L100 100 L128 94 L146 74 L198 74 L220 98 L230 122 Z" fill="#ffd23f" stroke="#16161a" stroke-width="2.5"/>
+        <circle cx="122" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
+        <circle cx="202" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
+        <path d="M264 134 L272 98 L280 134 Z" fill="#ff7a1a" stroke="#16161a" stroke-width="2"/>
+      </svg>
+    `,
+  },
 ];
 
 const hubView = document.getElementById('hub-view');
@@ -192,8 +212,11 @@ const musicToggle = document.getElementById('music-toggle');
 const musicVol = document.getElementById('music-vol');
 const nextTrackBtn = document.getElementById('next-track-btn');
 const playlistPick = document.getElementById('playlist-pick');
+const labProblem = document.getElementById('lab-problem');
 
 let currentUnmount = null;
+let openId = null; // the lab on screen
+const siteTitle = document.title;
 
 function renderHubCards() {
   gamesGrid.innerHTML = '';
@@ -201,7 +224,7 @@ function renderHubCards() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'game-card';
-    card.setAttribute('role', 'listitem');
+    card.dataset.lab = g.id;
     card.innerHTML = `
       <div class="card-art">
         <canvas class="card-cover" aria-hidden="true"></canvas>
@@ -216,7 +239,7 @@ function renderHubCards() {
       id: g.id,
       from: card.querySelector('.card-art'),
       load: () => openGame(g.id, { withGuide: false }),
-      done: () => guide.setGame(g.id), // the guide waits until the lab is in full view
+      done: () => { if (!openLink() && !gameView.hidden) guide.setGame(g.id); }, // the guide waits until the lab is in full view; a link that came meanwhile goes first
     }));
     gamesGrid.appendChild(card);
     // realistic rendered cover; fall back to the old SVG art if a cover is missing or fails
@@ -227,7 +250,7 @@ function renderHubCards() {
   }
 }
 
-function openGame(id, { withGuide = true } = {}) {
+function openGame(id, { withGuide = true, setup } = {}) {
   const game = GAMES.find((g) => g.id === id);
   if (!game) return;
 
@@ -243,13 +266,26 @@ function openGame(id, { withGuide = true } = {}) {
   backBtn.hidden = false;
   activeTitle.hidden = false;
   activeTitle.textContent = game.title;
+  document.title = `${game.title} | garage.fun`;
+  openId = id;
 
   gameContainer.innerHTML = '';
-  currentUnmount = game.mount(gameContainer);
+  labProblem.hidden = true;
+  try {
+    currentUnmount = game.mount(gameContainer, setup);
+    nameSliders(gameContainer);
+  } catch (err) {
+    console.error('lab did not start', id, err);
+    goHome();
+    labProblem.hidden = false;
+    labProblem.textContent = `Oh no, ${game.title} didn't start. Try it again, or pick another lab.`;
+    return;
+  }
   tinker.setGame(id);
   help.setGame(id);
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (withGuide) guide.setGame(id); // last: it may scroll to the step it is on
+  activeTitle.focus({ preventScroll: true }); // keyboards and screen readers carry on from the new page
+  if (withGuide) guide.setGame(id, { quiet: !!setup }); // last: it may scroll to the step it is on
 }
 
 function goHome() {
@@ -269,7 +305,10 @@ function goHome() {
   guide.setGame(null);
   backBtn.hidden = true;
   activeTitle.hidden = true;
+  document.title = siteTitle;
   window.scrollTo({ top: 0, behavior: 'instant' });
+  if (openId) gamesGrid.querySelector(`[data-lab="${openId}"]`).focus(); // back where you left off
+  openId = null;
 }
 
 backBtn.addEventListener('click', goHome);
@@ -331,13 +370,8 @@ playlistPick.addEventListener('change', () => {
   audio.ensureContext();
 });
 
-// Start the music cleanly on first user interaction
-const unlockAudio = () => {
-  audio.ensureContext();
-  window.removeEventListener('pointerdown', unlockAudio);
-  window.removeEventListener('click', unlockAudio);
-  window.removeEventListener('keydown', unlockAudio);
-};
+// Browsers keep sound off until a touch or a key, and a phone call can stop it again, so every one of them wakes it
+const unlockAudio = () => { audio.ensureContext(); };
 window.addEventListener('pointerdown', unlockAudio);
 window.addEventListener('click', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
@@ -362,6 +396,19 @@ const help = mountHelp({
 // Guide: walks through every control in a lab, by itself the first time
 const guide = mountGuide({ button: document.getElementById('guide-btn') });
 
+// A link can open a lab with its settings chosen. It is used once, so Restart starts afresh.
+function openLink() {
+  const link = readSetup(window.location.hash);
+  if (!link) return false;
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  openGame(link.id, { setup: Object.keys(link.setup).length ? link.setup : undefined });
+  return true;
+}
+window.addEventListener('hashchange', () => {
+  const busy = document.body.classList.contains('splash-open') || document.documentElement.classList.contains('lab-opening');
+  if (!busy) openLink(); // otherwise it is opened as soon as the front page or the way into a lab is done
+});
+
 mountSplash(({ musicOn: wantsMusic }) => {
   const first = document.querySelector('#games-grid button, #games-grid a, #games-grid [tabindex]');
   if (first) first.focus({ preventScroll: true });
@@ -380,19 +427,20 @@ mountSplash(({ musicOn: wantsMusic }) => {
     if (k < 1) setTimeout(rise, 50);
   };
   rise();
+  openLink();
 });
 
 // Restart: stop every sound and game, then reload the whole site from the front page
-// (a clean start that clears any stuck state). Keeps only the "last fun message" and which guides were seen.
+// (a clean start that clears any stuck state). Keeps the "last fun message", which guides were seen and the keyboard switch.
 const restartBtn = document.getElementById('restart-btn');
 if (restartBtn) {
   restartBtn.addEventListener('click', () => {
     try { if (currentUnmount) { currentUnmount(); currentUnmount = null; } } catch (_) {}
     try { audio.stopEngine(); audio.stopWind(); audio.setMusicEnabled(false); } catch (_) {}
     try {
-      const keep = ['garage.lastMsg', 'garage.guides'].map((k) => [k, localStorage.getItem(k)]);
-      localStorage.clear();
-      for (const [k, v] of keep) if (v !== null) localStorage.setItem(k, v);
+      // only our own: other sites can share this address
+      const keep = ['garage.lastMsg', 'garage.guides', 'garage.keys'];
+      for (const k of Object.keys(localStorage)) if (k.startsWith('garage.') && !keep.includes(k)) localStorage.removeItem(k);
     } catch (_) {}
     const veil = document.createElement('div');
     veil.className = 'restart-veil';

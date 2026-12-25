@@ -1,9 +1,10 @@
 // The step-by-step guide: a card along the bottom that walks through every control in a lab.
 // The real controls stay live. The card sees when a step has been done, and "Skip guide" is always there.
 // Words and steps: guide-steps.js.
-import { audio } from './audio.js?v=10';
-import { hands as h } from './help.js?v=11';
-import { GUIDES } from './guide-steps.js?v=11';
+import { audio } from './audio.js?v=11';
+import { keysDrive } from './settings-menu.js?v=2';
+import { hands as h } from './help.js?v=12';
+import { GUIDES } from './guide-steps.js?v=12';
 
 const STORE = 'garage.guides'; // labs whose guide was finished or skipped, so it doesn't open by itself again
 const seen = new Set();
@@ -18,6 +19,8 @@ export function mountGuide({ button }) {
   let done = false;
   let fixing = false;
   let timer = 0;
+  let byKeys = false; // the card's last button was pressed with the keyboard
+  document.addEventListener('click', (e) => { byKeys = e.detail === 0; }, true);
 
   const card = document.createElement('section');
   card.className = 'guide';
@@ -110,6 +113,7 @@ export function mountGuide({ button }) {
   function close({ remember, tidy }) {
     if (at < 0) return;
     if (tidy) step.leave?.(h);
+    const hadFocus = card.contains(document.activeElement);
     at = -1;
     step = null;
     clearInterval(timer);
@@ -117,6 +121,7 @@ export function mountGuide({ button }) {
     ring.hidden = true;
     document.body.classList.remove('guide-open');
     if (!remember) return;
+    if (hadFocus && byKeys) button.focus(); // hiding the card would lose the keyboard's place
     seen.add(game);
     try { localStorage.setItem(STORE, JSON.stringify([...seen])); } catch { /* fine, it just opens again next time */ }
   }
@@ -126,12 +131,13 @@ export function mountGuide({ button }) {
   for (const type of ['input', 'change', 'click', 'pointerdown', 'pointerup']) {
     document.addEventListener(type, (e) => {
       if (!step) return;
-      if (step.did?.[0] === type && mine(e, step.did[1])) acted = true;
-      if (step.hold && type === 'pointerdown' && mine(e, step.hold[0])) acted = true;
+      const pressed = type === 'click' && e.detail === 0; // Enter or a screen reader, where a pointer would press or drag
+      if ((step.did?.[0] === type || (pressed && step.did?.[0].startsWith('pointer'))) && mine(e, step.did[1])) acted = true;
+      if (step.hold && (pressed || type === 'pointerdown') && mine(e, step.hold[0])) acted = true;
     }, true);
   }
   window.addEventListener('keydown', (e) => {
-    if ((step?.keys || step?.hold) && !e.target.closest?.('dialog, input[type="text"]') && (step.keys || step.hold[1]).includes(e.key.toLowerCase())) acted = true;
+    if ((step?.keys || step?.hold) && (e.key.length > 1 || keysDrive()) && !e.target.closest?.('dialog, input[type="text"]') && (step.keys || step.hold[1]).includes(e.key.toLowerCase())) acted = true;
   }, true);
 
   function watch() {
@@ -186,17 +192,21 @@ export function mountGuide({ button }) {
   });
   backBtn.addEventListener('click', () => go(at - 1));
   skipBtn.addEventListener('click', () => { audio.playClick(); close({ remember: true, tidy: true }); });
-  button.addEventListener('click', () => { audio.playClick(); open(); button.blur(); });
+  button.addEventListener('click', () => {
+    audio.playClick();
+    open();
+    if (byKeys) nextBtn.focus({ preventScroll: true }); else button.blur();
+  });
 
   return {
     /** Call after the lab is on the page. The guide opens by itself the first time. */
-    setGame(id) {
+    setGame(id, { quiet = false } = {}) {
       const same = id && id === game;
-      if (same && at >= 0) { show(at); return; } // the lab was started again: carry on from the same step
+      if (same && at >= 0 && !quiet) { show(at); return; } // the lab was started again: carry on from the same step
       close({ remember: false, tidy: false });
       game = id;
       button.hidden = !id;
-      if (id && !seen.has(id)) open();
+      if (id && !seen.has(id) && !quiet) open();
     },
     start: open,
   };

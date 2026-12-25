@@ -3,7 +3,7 @@
 //   drawEngineFront - looking along the crank: rod swing, cams, chain and valves
 //   drawFiringStrip - whose turn it is to fire; drawRotary - the 13B
 // All motion comes from the crank angle; nothing here is animated on its own.
-import { addTurning as turning } from './turning.js?v=1';
+import { addTurning as turning } from './turning.js?v=2';
 import {
   combustion, sparkPlug, piston, conRod, crankPin, boltHead, tube, cylinderBore, withShadow,
 } from './render-kit.js?v=2';
@@ -18,7 +18,7 @@ const PI = Math.PI;
 let model3d = null; // null = still loading, false = not possible on this device
 let loading = null;
 const load3D = () => {
-  loading = loading || import('./engine3d.js?v=2').then((m) => { model3d = m; }, (err) => { console.warn('3D engines not available', err); model3d = false; });
+  loading = loading || import('./engine3d.js?v=3').then((m) => { model3d = m; }, (err) => { console.warn('3D engines not available', err); model3d = false; });
 };
 
 // The lit bay the engine stands in.

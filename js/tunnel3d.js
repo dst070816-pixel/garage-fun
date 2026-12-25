@@ -1,7 +1,7 @@
 // The wind tunnel in 3D: car, moving belt, load scales, honeycomb, fan and smoke lines.
 // Nose at -x, air blows towards +x. All sizes in mm; every number comes from aero-physics.js.
 import { THREE, V3, gl, extrude, box, lathe, poly, member, part, painted, draw3D, project } from './kit3d.js?v=1';
-import { buildCar } from './car3d.js?v=1';
+import { buildCar } from './car3d.js?v=2';
 
 const PI = Math.PI;
 const STEP = 90; // mm between two points of a smoke line
@@ -176,6 +176,23 @@ function build(kind, spec) {
   const tops = SHEETS.map((s) => outline(car, s.z));
   const reach = tops[0].map((y, i) => [y, START + i * STEP]).filter(([y]) => y > 0).map(([, x]) => x);
   const [nose, tail] = [reach[0], reach[reach.length - 1]];
+  // the height the air has to clear along the car: its outline, smoothed, and sinking slowly behind it
+  const shape = tops.map((top) => {
+    const raw = (i) => {
+      const x = START + i * STEP;
+      if (x < nose) return 0;
+      if (x > tail) return top[Math.round((tail - START) / STEP) - 1] * Math.exp(-(x - tail) / (770 + 1410 * spec.wake));
+      return top[Math.max(0, Math.min(COUNT - 1, i))] || 0;
+    };
+    return Float32Array.from({ length: COUNT }, (_, i) => {
+      let [sum, weight] = [0, 0];
+      for (let k = -7; k <= 7; k++) { // the air starts to move aside before it reaches the car
+        const w = Math.exp(-(k * k) / 9);
+        sum += w * raw(i + k); weight += w;
+      }
+      return Math.max(sum / weight, raw(i));
+    });
+  });
   const group = new THREE.Group();
   const lab = room(own);
   group.add(lab.group, car.group);
@@ -247,22 +264,11 @@ function build(kind, spec) {
       const wingX = -wb / 2 + spec.wing.x * wb;
       let r = 0;
       SHEETS.forEach((s, si) => {
-        const raw = (i) => {
-          const x = START + i * STEP;
-          if (x < nose) return 0;
-          if (x > tail) return tops[si][Math.round((tail - START) / STEP) - 1] * Math.exp(-(x - tail) / (770 + 1410 * spec.wake));
-          return tops[si][Math.max(0, Math.min(COUNT - 1, i))] || 0;
-        };
         for (let i = 0; i < COUNT; i++) {
-          let [sum, weight] = [0, 0];
-          for (let k = -7; k <= 7; k++) { // the air starts to move aside before it reaches the car
-            const w = Math.exp(-(k * k) / 9);
-            sum += w * raw(i + k); weight += w;
-          }
           const past = Math.max(0, START + i * STEP - wingX + 250);
           // the wing throws air upwards, and that is what pushes the wing down
           const upwash = 333 * spec.wing.area * air.wing.cl * (1 - Math.exp(-((past / 705) ** 2))) * Math.exp(-past / 3300);
-          rough[i] = Math.max(sum / weight, raw(i)) + 25 + upwash;
+          rough[i] = shape[si][i] + 25 + upwash;
         }
         for (let i = 0; i < COUNT; i++) { // smoke never turns a sharp corner
           let sum = 0;

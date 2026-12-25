@@ -1,7 +1,7 @@
 // Tinker: the gear in the corner. This file is only the button and the chat window.
 // What he says comes from the "brain" in tinker-answers.js.
-import { audio } from './audio.js?v=10';
-import { createBuiltInBrain } from './tinker-answers.js?v=10';
+import { audio } from './audio.js?v=11';
+import { createBuiltInBrain } from './tinker-answers.js?v=11';
 
 function gearPath(teeth, rOut, rIn) {
   const step = (Math.PI * 2) / teeth;

@@ -11,7 +11,7 @@
 //   leave(h) = tidy up afterwards;  onDone(h) = tidy up as soon as it is done
 //   trouble: false = the engine is meant to stop in this step
 // h (hands in help.js): $, press, slide, pick, wait. Every control in a lab needs a step here, so update this when one changes.
-import { HELP } from './help-topics.js?v=10';
+import { HELP } from './help-topics.js?v=11';
 
 const touch = window.matchMedia('(hover: none)').matches;
 const text = (h, sel) => h.$(sel)?.textContent || '';
@@ -153,12 +153,12 @@ const cams = {
     if (/All Pistons/.test(text(h, '[data-v="view"]'))) h.press('[data-v="view"]');
   },
   did: ['click', '[data-v="view"]'],
-  yay: 'Valves are little doors that let air in and smoke out. Press the button again to see all the pistons.',
+  yay: 'Valves are little doors that let air in and used gas (exhaust) out. Press the button again to see all the pistons.',
 };
 const turnIt = (canvas, what = 'engine', yay = 'The red edges are where we cut it open, so you can see inside.') => ({
   at: canvas,
-  text: `Drag sideways across the ${what} to walk round it.${touch ? '' : ' Drag up and down to look over or under it.'}`,
-  did: ['pointerup', canvas],
+  text: `Drag sideways across the ${what} to walk round it.${touch ? '' : ' Drag up and down to look over or under it.'} The arrows under the picture turn it too.`,
+  did: ['pointerup', `${canvas}, .turn-btns button`],
   yay: `${yay} ${touch ? 'Double-tap' : 'Double-click'} to put it back.`,
 });
 const pickAir = (h) => {
@@ -197,7 +197,87 @@ const DYNO_PULL = {
   done: (h) => /Peak:/.test(text(h, '#dy-note')),
 };
 
+// The Brake Lab: put the car back to a known start, and wait for a stop to finish
+const setBrakes = (h, { road = 'dry', speed = 80, push = 100, cone = 35, abs = 'on' } = {}) => {
+  h.pick('#br-road', road);
+  h.slide('#sl-brspeed', speed);
+  h.slide('#sl-brpush', push);
+  h.slide('#sl-brcone', cone);
+  h.slide('#sl-brbal', 84);
+  h.press(`#br-abs [data-abs="${abs}"]`);
+};
+const stopped = (h) => /again/.test(text(h, '#br-go'));
+
 export const GUIDES = {
+  'brake-lab': {
+    steps: withCount('speeds, roads, brakes and a cone.', [
+      {
+        at: '.canvas-frame',
+        text: 'The car drives up to the yellow line, then brakes by itself. Will it stop before the cone?',
+      },
+      turnIt('#br-canvas', 'picture', 'Now you can see the car from another side.'),
+      {
+        at: '#br-go',
+        text: `${PRESS} ${b('Go!')} and watch.`,
+        enter(h) { setBrakes(h); },
+        did: ['click', '#br-go'],
+        done: stopped,
+        cheer: 'It stopped!',
+        yay: 'The bar under the road shows how far it went after the brakes came on. Braking Distance gives the number.',
+      },
+      slider('#sl-brspeed', `Slide ${b('Speed')} up, then ${PRESS.toLowerCase()} ${b('Go!')} to try it.`,
+        'Go twice as fast and it needs about FOUR times as far to stop! That is why speed matters so much.'),
+      slider('#sl-brcone', `Slide ${b('Cone Distance')} to where you think the car will stop.`,
+        `Now ${PRESS.toLowerCase()} ${b('Go!')} and see how close your guess was. That is what engineers do: guess first, then test.`),
+      {
+        at: '#br-road',
+        text: `Pick another ${b('Road')}. Try ${b('Ice')}!`,
+        did: ['change', '#br-road'],
+        yay: `Slippery roads give the tyres less grip. ${PRESS} ${b('Go!')} to see how much further it slides.`,
+      },
+      {
+        at: '#br-abs',
+        text: `ABS stops the wheels locking. ${PRESS} ${b('Off')} to see what happens without it.`,
+        enter(h) {
+          setBrakes(h, { road: 'wet' });
+          return 'I picked the wet road for you.';
+        },
+        did: ['click', '[data-abs="off"]'],
+        yay: 'Now the brakes can stop the wheels turning while the car is still moving. That is called locking.',
+      },
+      {
+        at: '#br-go',
+        text: `${PRESS} ${b('Go!')} and watch the wheels.`,
+        enter(h) { setBrakes(h, { road: 'wet', abs: 'off' }); },
+        did: ['click', '#br-go'],
+        done: stopped,
+        cheer: 'Screech!',
+        yay: 'Locked tyres slide. On a wet road that takes much further, and a sliding tyre cannot steer either.',
+      },
+      slider('#sl-brpush', `ABS is still off. Slide ${b('Brake Push')} down to about 55%, then ${PRESS.toLowerCase()} ${b('Go!')} again.`,
+        'A gentler push can stop the car sooner, because the wheels keep rolling and the tyres keep their grip.'),
+      numbers(`These are the scores. ${b('Hardest Slowing')} is in g. At 1 g the car slows so hard that your seat belt holds you back as strongly as your chair normally holds you up.`),
+      {
+        at: '#br-more summary',
+        text: `Want to see how it works inside? Open ${b('More numbers')}.`,
+        enter(h) { h.$('#br-more').open = false; },
+        did: ['click', '#br-more summary'],
+        yay: 'The graph shows how grip changes as a wheel slips. The best grip comes just before the wheel starts to lock.',
+      },
+      slider('#sl-brbal', `Slide ${b('Brake Balance')} to share the braking between the front and back wheels.`,
+        'Too much at the back locks the back wheels first, and a real car could spin. That is why the front brakes do most of the work.', {
+          enter(h) { h.$('#br-more').open = true; },
+          leave(h) { h.slide('#sl-brbal', 84); },
+        }),
+      {
+        at: '#br-link',
+        text: `${b('Copy a link')} lets a friend open this lab with your settings. ${b('Download the data')} saves the last stop for a spreadsheet.`,
+        enter(h) { h.$('#br-more').open = true; },
+      },
+      bye('Your challenge: with ABS off, find the brake push that stops soonest. Can you beat the ABS?'),
+    ]),
+  },
+
   'suspension-lab': {
     steps: withCount('roads, springs, drops and more.', [
       {
@@ -207,7 +287,7 @@ export const GUIDES = {
       turnIt('#susp-canvas', 'picture'),
       {
         at: '#road-btns',
-        text: `Pick a different road. Try ${b('Pothole')}, ${b('Cobble')}, ${b('Wave')} and ${b('Curb')} too!`,
+        text: `Pick a different road. Try ${b('Pothole')}, ${b('Cobble')}, ${b('Wave')} and ${b('Kerb')} too!`,
         did: ['click', '#road-btns button:not([data-road="manual"])'],
         yay: 'Watch the wheel jump while the body stays calmer. Try the other roads before you go on.',
       },
@@ -377,7 +457,7 @@ export const GUIDES = {
       numbers(`These are the live numbers. ${b('Drag')} is how hard the air holds the car back. A minus sign on a load means that end is being lifted.`),
       {
         at: '.telemetry-strip',
-        text: `Now a puzzle. Use the front and rear wing sliders to get ${b('Aero Balance')} between 45% and 50% F. Too tricky? Just press Next.`,
+        text: `Now a puzzle for a race car. Use the front and rear wing sliders to get ${b('Aero Balance')} between 45% and 50% F. Too tricky? Just press Next.`,
         enter(h) {
           h.pick('#ae-profile', 'gt3');
           h.slide('#sl-wind', 180);
@@ -474,13 +554,13 @@ export const GUIDES = {
     steps: withCount('spinning, bending and looking inside six joints.', [
       {
         at: '.canvas-frame',
-        text: `${touch ? 'Drag' : 'Click and drag'} the picture to look all round the joint.`,
-        did: ['pointerdown', '#jnt-canvas'],
+        text: `${touch ? 'Drag sideways across' : 'Click and drag'} the picture to look round the joint, or press the arrows below it.`,
+        did: ['pointerdown', '#jnt-canvas, .turn-btns button'],
         yay: 'This part lets a spinning shaft bend, so the engine can turn wheels that bounce and steer.',
       },
       {
         at: '#jnt-mode',
-        text: `${PRESS} ${b('Drag: 3D Orbit')}. Now dragging moves the picture instead of turning it.`,
+        text: `${PRESS} ${b('Drag: 3D Orbit')}. Now dragging, or the arrows, move the picture instead of turning it.`,
         enter(h) {
           if (/Pan/.test(text(h, '#jnt-mode'))) h.press('#jnt-mode');
         },

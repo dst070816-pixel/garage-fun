@@ -343,7 +343,7 @@ function paintSkin(kind, color, s) {
     }
     if (kind === 'gt3' || kind === 'lmp') { // number, mirrored on the far side like a print seen through glass, so use 8
       g.fillStyle = '#14181d';
-      g.font = '900 175px "Outfit", "Arial Black", sans-serif';
+      g.font = '900 175px "Arial Black", sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('8', X(kind === 'lmp' ? -180 : -130), V(2.6) + 8);
     }
@@ -480,7 +480,7 @@ export function buildCar(kind, { color, wb, ride = [0, 0], wing: wingAt }) {
       g.fillStyle = '#f4f7f9';
       g.fillRect(0, V(6), X(-2250), V(5.0) - V(6));
       g.beginPath(); g.moveTo(X(-2250), V(3.1)); g.lineTo(X(-600), V(3.2)); g.lineTo(X(-600), V(3.6)); g.lineTo(X(-2250), V(3.35)); g.fill();
-      g.fillStyle = '#14181d'; g.font = '900 105px "Outfit", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#14181d'; g.font = '900 105px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('8', X(900), V(4.2));
     }));
     part(t.geometry, own(new THREE.MeshPhysicalMaterial({ map, roughness: 0.36, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 })), body);

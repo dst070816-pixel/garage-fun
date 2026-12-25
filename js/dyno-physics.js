@@ -98,7 +98,8 @@ export function engineTorque(parts, tune, rpm, psi, throttle = 1, fuelCut = fals
   return { torque: barToNm(push - friction(rpm, throttle)), flow, spark, limit, over };
 }
 
-export const hpFrom = (nm, rpm) => (nm * rpm) / 7127;
+/** Mechanical horsepower (745.7 W) from Nm and rpm. */
+export const hpFrom = (nm, rpm) => (nm * rpm) / 7121;
 
 // Worst case over a whole pull, so the health light works before you run one.
 export function tuneHealth(parts, tune) {
