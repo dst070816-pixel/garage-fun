@@ -72,6 +72,18 @@ def picture(page):
     return page.evaluate("document.querySelector('#game-container canvas').toDataURL()")
 
 
+def still_picture(page):
+    """The picture once it has stopped changing. A slow computer draws fewer frames, so it needs longer."""
+    before = picture(page)
+    for _ in range(60):
+        page.wait_for_timeout(400)
+        now = picture(page)
+        if now == before:
+            return now
+        before = now
+    raise AssertionError("the picture never stands still")
+
+
 def no_sideways_scroll(page, where):
     wide = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     check(wide <= 0, f"{where} is {wide}px too wide for a small phone")
@@ -190,25 +202,21 @@ def touch(page, url, *_):
     open_lab(page, "drivetrain-joints")
     page.locator(".guide-skip").click()
     page.locator("#sl-jrpm").press("Home")
-    page.wait_for_timeout(3400)  # the speed graph fills up and stands still
     area = page.locator("#jnt-canvas").bounding_box()
     x, y = area["x"] + area["width"] / 3, area["y"] + area["height"] / 2
     fire = """([type, x, y]) => document.querySelector('#jnt-canvas').dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y, bubbles: true }))"""
-    still = picture(page)
+    still = still_picture(page)  # the speed graph has filled up
     page.mouse.move(x, y)
     page.mouse.down()
     page.mouse.move(x + 80, y, steps=4)
-    page.wait_for_timeout(100)
-    turned = picture(page)
+    turned = still_picture(page)
     check(turned != still, "dragging does not turn the joint")
     page.evaluate(fire, ["pointercancel", x + 80, y])
     page.mouse.move(x + 200, y, steps=4)
-    page.wait_for_timeout(100)
-    check(picture(page) == turned, "the joint is stuck to the finger after the browser takes over")
+    check(still_picture(page) == turned, "the joint is stuck to the finger after the browser takes over")
     page.mouse.up()
     page.get_by_role("button", name="Turn left").press("Enter")
-    page.wait_for_timeout(100)
-    check(picture(page) != turned, "the turn buttons do not turn the joint")
+    check(still_picture(page) != turned, "the turn buttons do not turn the joint")
 
 
 def keyboard(page, url, *_):
