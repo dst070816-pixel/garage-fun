@@ -432,6 +432,57 @@ export const HELP = {
     ...EVERY_LAB,
   ],
 
+  'battery-trip': [
+    {
+      id: 'what-do-i-do',
+      q: 'What do I do here?',
+      steps: [
+        'Press <strong>Go!</strong> The electric car sets off for the charger at the end of the map.',
+        'If the battery runs out on the way, slide <strong>Speed</strong> down and try again.',
+        'You can change <strong>Speed</strong> while it drives. Changing anything else starts a new trip.',
+        'Your challenge: find the quickest trip that still reaches the charger.',
+      ],
+      show: '#bt-go',
+    },
+    {
+      id: 'always-empty',
+      q: 'The battery always runs out',
+      steps: [
+        'Slide <strong>Speed</strong> down if you are going fast. That helps a lot.',
+        'Slide <strong>Battery at the Start</strong> up, or <strong>Charger Distance</strong> down.',
+        'Cold weather, wind against you and a mountain all make it harder.',
+      ],
+      show: '#sl-btspeed',
+      fix: {
+        label: 'Set up an easy one',
+        run(h) {
+          for (const [key, value] of [['speed', 80], ['distance', 200], ['charge', 80], ['temp', 20], ['wind', 0], ['mountain', 0]]) h.slide(`#sl-bt${key}`, value);
+          h.press('#bt-regen [data-regen="on"]');
+        },
+        done: 'A warm day and a charger that is not too far. Press Go!',
+      },
+    },
+    {
+      id: 'too-long',
+      q: 'The trip is too long, or too quick',
+      steps: ['Too quick? Press <strong>Pause</strong>, change <strong>Speed</strong> if you like, then press <strong>Carry on</strong>.', 'Press <strong>Skip to the end</strong> to see what happens.', 'The trip is already shown much faster than real life. The words beside the button tell you how much.'],
+      show: '#bt-go',
+    },
+    {
+      id: 'numbers',
+      q: 'What do the numbers mean?',
+      steps: [
+        '<strong>Battery Left</strong> is how full the battery is.',
+        '<strong>Can Still Go</strong> is how far it would get at this speed on a flat road. It does not know about the mountain.',
+        '<strong>Energy for each km</strong> is in watt-hours (Wh). A smaller number is better. It is for a flat road, so it does not know about the mountain. The full battery holds 60,000 Wh, which is 60 kWh.',
+        '<strong>Trip Time</strong> is how long the drive would take in real life.',
+        '<strong>POWER</strong> on the picture is how fast energy leaves the battery, in kilowatts (kW). Below 0, the battery is filling up. <strong>More numbers</strong> shows it in words too.',
+      ],
+      show: STRIP,
+    },
+    ...EVERY_LAB,
+  ],
+
   'brake-lab': [
     {
       id: 'what-do-i-do',
@@ -440,8 +491,21 @@ export const HELP = {
         'Press <strong>Go!</strong> The car drives to the yellow line and brakes by itself.',
         'Change the <strong>Speed</strong>, the <strong>Road</strong> or the <strong>Brake Push</strong>, then press it again.',
         'Your challenge: guess where it will stop, and put the cone there.',
+        'Want to brake yourself? Press <strong>You press</strong> under <strong>Who brakes?</strong>',
       ],
       show: '#br-go',
+    },
+    {
+      id: 'surprise',
+      q: 'How does the surprise cone work?',
+      steps: [
+        'Under <strong>Who brakes?</strong> press <strong>You press</strong>. Then press <strong>Go!</strong>',
+        'Wait for the cone to pop up. Then press <strong>BRAKE!</strong> On a keyboard, the <strong>SPACE</strong> bar works too.',
+        '<strong>Too soon</strong> means you pressed before the cone was there. Just try again.',
+        'Too quick for you? <strong>Tinker presses</strong> brakes for you. You choose the <strong>Thinking Time</strong>.',
+        '<strong>Robot helper</strong> lets the car brake by itself. It cannot always stop in time, and real ones can miss things.',
+      ],
+      show: '#br-who',
     },
     {
       id: 'always-hits',
@@ -455,6 +519,7 @@ export const HELP = {
       fix: {
         label: 'Set up an easy one',
         run(h) {
+          h.press('#br-who [data-who="line"]');
           h.pick('#br-road', 'dry');
           h.slide('#sl-brspeed', 50);
           h.slide('#sl-brpush', 100);
@@ -480,7 +545,8 @@ export const HELP = {
       q: 'What do the numbers mean?',
       steps: [
         '<strong>Braking Distance</strong> is how far the car went after the yellow line.',
-        '<strong>Time to Stop</strong> is how long that took.',
+        'With a surprise cone that box says <strong>Before braking + braking</strong>. It shows how far the car went before the brakes, then how far while braking.',
+        '<strong>Time to Stop</strong> is how long that took. With a surprise cone, it counts from when the cone pops up.',
         '<strong>Hardest Slowing</strong> is how hard the brakes slowed the car. 1 g is as strong as gravity.',
         'The <strong>Highway Code</strong> is the UK\'s book of road rules. Its number is how far you go while you think, plus how far you go while you brake.',
         'It is for a dry road. It is longer than our car needs, because real drivers, tyres and roads are not perfect.',
@@ -646,24 +712,58 @@ export const HELP = {
         'Slide <strong>Shaft Bend Angle</strong> and watch it spin and bend at once.',
         'Pick another joint from the list and see what is different.',
         'Your challenge: find a joint that keeps <strong>Speed Ripple</strong> at 0% when it is bent.',
+        'Then pick <strong>Differential</strong> from the same list, and put one wheel on ice.',
       ],
       show: '#jnt-type',
     },
     {
+      id: 'diff-stuck',
+      q: 'The car is stuck and one wheel spins',
+      spot: (h) => h.$('#jnt-type')?.value === 'diff' && reads(h, '#df-note', /^Stuck/),
+      spotted: 'The car cannot climb the hill.',
+      steps: [
+        'That is meant to happen! A wheel on ice has very little grip.',
+        'Press <strong>Locked</strong> to make both wheels turn together.',
+        'Ice under both wheels? Then no gears can help. Pick a better road, or slide <strong>Hill</strong> down.',
+      ],
+      show: '#df-gears',
+      fix: {
+        label: 'Get it moving',
+        run(h) {
+          h.pick('#jnt-type', 'diff');
+          h.press('#df-gears [data-gears="locked"]');
+          h.pick('#df-road-r', 'dry');
+          h.slide('#sl-dfhill', 8);
+        },
+        done: 'The right wheel has grip now, and the gears are locked. Up it goes!',
+      },
+    },
+    {
+      id: 'diff-numbers',
+      q: 'What do the differential numbers mean?',
+      steps: [
+        '<strong>Left Wheel</strong> and <strong>Right Wheel</strong> are how fast each wheel turns. RPM means turns in one minute.',
+        '<strong>Ring Gear</strong> is the big gear that the engine turns. Its speed is always halfway between the speeds of the two wheels.',
+        '<strong>Pull it can give / needs</strong> compares two forces, in kilonewtons (kN). If the first is smaller, the car is stuck.',
+        'The little map shows how far each back wheel goes for every metre the car drives.',
+      ],
+      show: '#df-stats',
+    },
+    {
       id: 'lost-view',
       q: "I've lost the picture",
-      steps: ['Press <strong>Reset view</strong> under the picture. The joint comes straight back.'],
+      steps: ['Press <strong>Reset view</strong> under the picture. The joint comes straight back.', 'For the differential, the button is called <strong>Put it back</strong>.'],
       show: '#jnt-reset-cam',
-      fix: { label: 'Bring it back', run: (h) => h.press('#jnt-reset-cam'), done: 'There it is!' },
+      fix: { label: 'Bring it back', run: (h) => h.press(h.$('#jnt-type').value === 'diff' ? '#df-stage .turn-btns button:last-child' : '#jnt-reset-cam'), done: 'There it is!' },
     },
     {
       id: 'not-spinning',
       q: "It isn't spinning",
-      spot: (h) => Number(h.$('#sl-jrpm')?.value) === 0,
+      spot: (h) => h.$('#jnt-type')?.value !== 'diff' && Number(h.$('#sl-jrpm')?.value) === 0,
       spotted: 'The shaft is not spinning.',
-      steps: ['Slide <strong>Input Shaft RPM</strong> to the right.'],
+      steps: ['Slide <strong>Input Shaft RPM</strong> to the right.', 'For the differential, slide <strong>Speed</strong> to the right.'],
       show: '#sl-jrpm',
-      fix: { label: 'Make it spin', run: (h) => h.slide('#sl-jrpm', 90), done: 'Round and round it goes.' },
+      fix: { label: 'Make it spin', run: (h) => (h.$('#jnt-type').value === 'diff' ? h.slide('#sl-dfspeed', 3) : h.slide('#sl-jrpm', 90)), done: 'Round and round it goes.' },
     },
     {
       id: 'wont-bend',
@@ -687,7 +787,7 @@ export const HELP = {
     {
       id: 'drag-moves',
       q: 'Dragging moves it but does not turn it',
-      spot: (h) => reads(h, '#jnt-mode', /Pan/),
+      spot: (h) => h.$('#jnt-type')?.value !== 'diff' && reads(h, '#jnt-mode', /Pan/),
       spotted: 'Dragging is set to move, not turn.',
       steps: ['Press the button that says <strong>Drag: Pan View</strong> so it says <strong>Drag: 3D Orbit</strong>.'],
       show: '#jnt-mode',

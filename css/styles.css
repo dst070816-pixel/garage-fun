@@ -150,6 +150,7 @@ select:focus-visible {
 .retro-btn-sm { min-height: 44px; padding: 6px 14px; font-weight: 500; font-size: 15px; border-radius: 14px; }
 .retro-btn-primary, .retro-btn.is-active { background: var(--cream); border-color: var(--cream); color: var(--dusk); }
 .retro-btn-primary:hover { background: #fff; }
+.brake-now, .brake-now:hover { background: #ff8f7d; border-color: #ff8f7d; } /* the Go! button while it is the brake */
 .pedal { flex: 1; min-height: 76px; border-color: transparent; color: var(--dusk); }
 .pedal:hover { border-color: transparent; filter: brightness(1.06); }
 .pedal-clutch, .pedal-clutch.is-active { background: #a9b4f0; }
@@ -294,11 +295,17 @@ label.control-label { margin-bottom: 8px; }
 .sums dt { font-weight: 700; }
 .sums dd { margin: 2px 0 0; color: var(--haze); overflow-wrap: anywhere; }
 .sums dd strong { color: var(--cream); font-variant-numeric: tabular-nums; }
+.df-bar { margin: 0 0 10px; color: var(--haze); }
+.df-bar strong { color: var(--cream); }
+.df-bar i { display: block; height: 10px; margin-top: 4px; border-radius: 5px; background: #7dffae; }
+.df-bar .is-short { background: #ff8b7b; }
+.df-bar .is-need { background: var(--cream); }
 .more-list { margin: 0 0 18px; padding-left: 20px; color: var(--haze); line-height: 1.5; }
 #br-graph { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px 0 14px; }
 #br-shared { margin-top: 12px; }
 #br-address { margin: 8px 0 14px; background-image: none; }
-#br-address[hidden] { display: none; }
+#br-address[hidden], #bt-pause[hidden] { display: none; }
+.heard-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* for screen readers */
 .more-panel summary { padding: 14px 0; font-weight: 500; font-size: 16px; cursor: pointer; }
 .more-panel[open] { padding-bottom: 18px; }
 .more-panel canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--dusk); }

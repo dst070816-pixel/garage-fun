@@ -1,9 +1,9 @@
-// The Brake Lab's road in 3D: the car, a cone, posts every 10 m, trees, skid marks and the sky, for each kind of road.
+// The road in 3D, for the Brake Lab and the Battery Trip Lab: the car, a charger, a cone, posts every 10 m, trees, skid marks and the sky, for each kind of road.
 // The car stays where it is and the world rolls past it. Nose at -x, up = +y, sizes in mm; distances along the road are
 // in metres from the yellow line. The car keeps left, so its driver's side faces the camera.
-import { THREE, V3, gl, box, lathe, part, painted, draw3D } from './kit3d.js?v=1';
-import { buildCar } from './car3d.js?v=2';
-import { CAR } from './brake-physics.js?v=1';
+import { THREE, V3, gl, box, lathe, part, painted, tube, draw3D } from './kit3d.js?v=1';
+import { buildCar } from './car3d.js?v=3';
+import { CAR } from './brake-physics.js?v=2';
 
 const PI = Math.PI;
 const LANE = 3650; // mm, a usual UK lane
@@ -65,7 +65,7 @@ function pictures(look) {
   return { road, grass, sky };
 }
 
-function build() {
+function build({ color, electric }) {
   const owned = [];
   const own = (m) => { owned.push(m); return m; };
   const std = (o) => own(new THREE.MeshStandardMaterial(o));
@@ -80,7 +80,7 @@ function build() {
   };
 
   // ---- car, and last time's car as a ghost ----
-  const car = buildCar('hatch', { color: '#ffd23f', wb: CAR.wb * 1000 });
+  const car = buildCar('hatch', { color, electric, wb: CAR.wb * 1000 });
   car.group.updateMatrixWorld(true);
   const size = new THREE.Box3().setFromObject(car.body);
   const [nose, tail] = [size.min.x, size.max.x];
@@ -110,6 +110,8 @@ function build() {
   // ---- things beside and on the road ----
   const posts = many(box(90, 900, 90, 0, 450, KERB + 700), std({ color: '#f1ece0', roughness: 0.7 }), 60);
   const line = flat(new THREE.PlaneGeometry(260, LANE).rotateX(-PI / 2).translate(0, 6, 0), std({ color: '#ffd23f', roughness: 0.8 }));
+  // the road covered before the brakes went on
+  const thought = flat(new THREE.PlaneGeometry(1, LANE * 0.8).rotateX(-PI / 2).translate(0, 4, 0), std({ color: '#b07cff', roughness: 0.9, transparent: true, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
   const rnd = dice(5);
   const wood = Array.from({ length: TREES }, (_, i) => ({ at: ((i + rnd() * 0.8) / TREES) * WOOD, z: 9000 + rnd() * 22000, tall: 0.75 + rnd() * 0.7 }));
   const leafMat = std({ roughness: 1 });
@@ -120,6 +122,14 @@ function build() {
   part([lathe([[150, 30], [30, 700], [0, 700]], 28), box(400, 34, 400, 0, 17, 0)], std({ color: '#ff6a14', roughness: 0.55 }), cone);
   part([lathe([[113, 262], [79, 455]], 28), lathe([[62, 545], [44, 640]], 28)], std({ color: '#fff8ea', roughness: 0.4, side: THREE.DoubleSide }), cone);
   group.add(cone);
+
+  // a charging post beside the road, with its cable
+  const charger = new THREE.Group();
+  part(box(620, 1900, 420, 0, 950, KERB + 750), std({ color: '#f1ece0', roughness: 0.45 }), charger);
+  part(box(640, 170, 440, 0, 1780, KERB + 750), std({ color: '#2ec4b6', roughness: 0.4 }), charger);
+  part(box(400, 330, 12, 0, 1370, KERB + 535), own(new THREE.MeshBasicMaterial({ color: '#7dffae', toneMapped: false })), charger);
+  part(tube([V3(-200, 1050, KERB + 530), V3(-330, 500, KERB + 330), V3(-100, 330, KERB + 250), V3(150, 900, KERB + 520)], 26), std({ color: '#16181d', roughness: 0.7 }), charger);
+  group.add(charger);
 
   const markMat = std({ roughness: 0.9, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const marks = many(new THREE.PlaneGeometry(1, 175).rotateX(-PI / 2).translate(0, 5, 0), markMat, MARKS);
@@ -137,7 +147,7 @@ function build() {
       for (const m of owned) m.dispose();
       for (const l of Object.values(looks)) for (const t of Object.values(l)) t.dispose();
     },
-    update({ road, x, turned, nod, braking, hardest, coneAt, gone, last, sliding }) {
+    update({ road, x, turned, nod, braking, hardest, coneAt, gone, last, sliding, lineAt = 0, rolled = 0, surprise = false, chargerAt = null }) {
       const { camera } = gl;
       camera.far = 900000; // the horizon, not just the car
       camera.updateProjectionMatrix();
@@ -163,8 +173,12 @@ function build() {
       ghost.visible = last !== null && Math.abs(last - x) > 0.25;
       if (ghost.visible) ghost.position.x = here(last) - nose;
 
-      line.position.x = here(0);
-      const first = Math.max(0, Math.ceil((x - 60) / 10));
+      line.visible = lineAt !== null;
+      line.position.x = here(lineAt || 0);
+      thought.visible = rolled > 0;
+      thought.scale.x = Math.max(1, rolled * 1000);
+      thought.position.x = here(rolled / 2);
+      const first = Math.max(surprise ? -Infinity : 0, Math.ceil((x - 60) / 10)); // no row of posts to give the place away
       for (let i = 0; i < 60; i++) posts.setMatrixAt(i, M.makeTranslation(here((first + i) * 10), 0, 0));
       posts.instanceMatrix.needsUpdate = true;
       wood.forEach((t, i) => {
@@ -176,7 +190,10 @@ function build() {
       trunks.instanceMatrix.needsUpdate = leaves.instanceMatrix.needsUpdate = true;
 
       // a cone that was hit hops on to the grass and lies there
-      cone.position.set(here(coneAt) - gone * 5200, Math.max(0, gone * 5200 - gone * gone * 7200) + (gone ? 150 : 0), gone * 4600);
+      charger.visible = chargerAt !== null && Math.abs(chargerAt - x) < FAR;
+      if (charger.visible) charger.position.x = here(chargerAt);
+      cone.visible = coneAt !== null;
+      cone.position.set(here(coneAt || 0) - gone * 5200, Math.max(0, gone * 5200 - gone * gone * 7200) + (gone ? 150 : 0), gone * 4600);
       cone.rotation.set(Math.min(1.45, gone * 6), 0, -gone * 3);
 
       let n = 0;
@@ -196,13 +213,13 @@ function build() {
 
 const P = V3(0, 0, 0);
 /**
- * st: { road, x (m past the line), turned [front, rear] (m rolled), nod (radians), braking, hardest (g), coneAt (m), gone (0-0.72, how far a hit
- * cone has flown), last (m, or null), sliding [front, rear] lists of [from, to] in metres }.
+ * st: { road, x (m past the line), turned [front, rear] (m rolled), nod (radians), braking, hardest (g), coneAt (m, or null for no cone), gone (0-0.72, how far a hit
+ * cone has flown), last (m, or null), lineAt (m, or null for no line), rolled (m covered before braking), surprise (posts everywhere), chargerAt (m, or null), electric (the electric car instead), sliding [front, rear] lists of [from, to] in metres }.
  * Returns at(metres past the line, height mm, sideways mm) -> { x, y, size (px per metre there) } on the canvas, or null if it is behind the camera;
  * at.car is the box the car fills. The whole answer is null if 3D is not available.
  */
 export function draw(ctx, frame, fit, st, turn, fixedQuality) {
-  const model = draw3D(ctx, { subject: 'brakes', build, box: frame, fit, st, turn, fixedQuality });
+  const model = draw3D(ctx, { subject: st.electric ? 'trip' : 'brakes', build: () => build(st.electric ? { color: '#2ec4b6', electric: true } : { color: '#ffd23f' }), box: frame, fit, st, turn, fixedQuality });
   if (!model) return null;
   const at = (metres, height = 0, side = 0) => {
     P.set(model.nose - (metres - st.x) * 1000, height, side).applyMatrix4(gl.camera.matrixWorldInverse);

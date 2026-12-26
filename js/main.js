@@ -1,21 +1,22 @@
-import { mountSplash } from './splash.js?v=8';
-import { mountTrinkets } from './trinkets.js?v=6';
+import { mountSplash } from './splash.js?v=9';
+import { mountTrinkets } from './trinkets.js?v=7';
 import { mountSunsetWindow } from './sunset-scene.js?v=2';
-import { drawCover } from './covers.js?v=9';
-import { playGameTransition } from './game-transition.js?v=11';
-import { audio, PLAYLISTS } from './audio.js?v=11';
-import { mountTinker } from './tinker.js?v=14';
-import { mountHelp } from './help.js?v=12';
-import { mountGuide } from './guide.js?v=13';
-import { readSetup } from './setup-link.js?v=1';
+import { drawCover } from './covers.js?v=10';
+import { playGameTransition } from './game-transition.js?v=12';
+import { audio, PLAYLISTS } from './audio.js?v=12';
+import { mountTinker } from './tinker.js?v=15';
+import { mountHelp } from './help.js?v=13';
+import { mountGuide } from './guide.js?v=14';
+import { readSetup } from './setup-link.js?v=2';
 import { nameSliders } from './control-names.js?v=1';
-import { mountSuspensionLab } from './games/suspension-lab.js?v=16';
-import { mountEngineSim } from './games/engine-sim.js?v=19';
-import { mountIconicEngines } from './games/iconic-engines.js?v=23';
-import { mountWindTunnel } from './games/wind-tunnel.js?v=9';
-import { mountDynoTuner } from './games/dyno-tuner.js?v=17';
-import { mountDrivetrainJoints } from './games/drivetrain-joints.js?v=11';
-import { mountBrakeLab } from './games/brake-lab.js?v=1';
+import { mountSuspensionLab } from './games/suspension-lab.js?v=17';
+import { mountEngineSim } from './games/engine-sim.js?v=20';
+import { mountIconicEngines } from './games/iconic-engines.js?v=24';
+import { mountWindTunnel } from './games/wind-tunnel.js?v=10';
+import { mountDynoTuner } from './games/dyno-tuner.js?v=18';
+import { mountDrivetrainJoints } from './games/drivetrain-joints.js?v=12';
+import { mountBatteryTrip } from './games/battery-trip.js?v=1';
+import { mountBrakeLab } from './games/brake-lab.js?v=2';
 
 const GAMES = [
   {
@@ -157,7 +158,7 @@ const GAMES = [
   {
     id: 'drivetrain-joints',
     title: 'Drivetrain & Axle Linkages Lab',
-    desc: 'Spin and bend six 3D joints that carry power round corners to the wheels.',
+    desc: 'Spin and bend the joints that carry power to the wheels. Then find out why one wheel on ice can leave a car stuck.',
     mount: mountDrivetrainJoints,
     art: `
       <svg viewBox="0 0 320 168" xmlns="http://www.w3.org/2000/svg">
@@ -195,6 +196,24 @@ const GAMES = [
         <circle cx="122" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
         <circle cx="202" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
         <path d="M264 134 L272 98 L280 134 Z" fill="#ff7a1a" stroke="#16161a" stroke-width="2"/>
+      </svg>
+    `,
+  },
+  {
+    id: 'battery-trip',
+    title: 'Battery Trip Lab',
+    desc: 'Drive an electric car to the next charger. Go too fast and the battery runs out on the way!',
+    mount: mountBatteryTrip,
+    art: `
+      <svg viewBox="0 0 320 168" xmlns="http://www.w3.org/2000/svg">
+        <rect width="320" height="168" fill="#8a4f78"/>
+        <rect y="112" width="320" height="56" fill="#454952"/>
+        <path d="M56 122 L60 100 L88 94 L106 74 L158 74 L180 98 L190 122 Z" fill="#2ec4b6" stroke="#16161a" stroke-width="2.5"/>
+        <circle cx="82" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
+        <circle cx="162" cy="122" r="12" fill="#16161a" stroke="#d8dee9" stroke-width="2.5"/>
+        <rect x="252" y="62" width="34" height="68" rx="4" fill="#f1ece0" stroke="#16161a" stroke-width="2.5"/>
+        <path d="M252 100 Q220 140 190 108" stroke="#16161a" stroke-width="4" fill="none"/>
+        <path d="M272 72 L262 92 H270 L265 108 L278 86 H270 Z" fill="#ffd23f" stroke="#16161a" stroke-width="1.5"/>
       </svg>
     `,
   },

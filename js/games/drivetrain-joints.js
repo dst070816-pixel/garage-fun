@@ -1,6 +1,7 @@
 import { turnButtons } from '../turning.js?v=2';
-import { audio } from '../audio.js?v=11';
+import { audio } from '../audio.js?v=12';
 import { jointRipple, jointSpeedRatio } from '../joint-physics.js?v=1';
+import { mountDifferential } from './differential.js?v=1';
 import { crispContext, labBackdrop, groundShadow, instrumentPanel, glowStroke } from '../render-kit.js?v=2';
 
 const JOINT_TYPES = {
@@ -83,6 +84,7 @@ export function mountDrivetrainJoints(container) {
   container.innerHTML = `
     <div class="game-shell">
       <div>
+        <div id="jnt-stage" data-view>
         <div class="canvas-frame" style="cursor: grab;">
           <canvas id="jnt-canvas" width="840" height="500" role="img" aria-label="A spinning shaft with a bend in the middle, and a graph of the speed going in and coming out."></canvas>
         </div>
@@ -115,22 +117,32 @@ export function mountDrivetrainJoints(container) {
             <div class="stat-value" id="jnt-ang">28°</div>
           </div>
         </div>
+        </div>
+        <div id="df-stage" data-view hidden></div>
       </div>
 
       <aside class="retro-panel">
         <h2 class="panel-title">3D Drivetrain Linkages</h2>
 
         <div class="control-group">
-          <label class="control-label" for="jnt-type">Joint / Linkage Type</label>
+          <label class="control-label" for="jnt-type">Part to look at</label>
           <select id="jnt-type" class="retro-select">
-            <option value="ujoint">Universal Joint (Cardan)</option>
+            <optgroup label="Two wheels, one engine">
+            <option value="diff">Differential</option>
+            </optgroup>
+            <optgroup label="Joints that bend">
+            <option value="ujoint" selected>Universal Joint (Cardan)</option>
             <option value="rzeppa">Rzeppa CV Joint (6-Ball)</option>
             <option value="tripod">Tripod Plunging CV Joint</option>
             <option value="double_cardan">Double Cardan (CV Driveshaft)</option>
             <option value="guibo">Guibo Flex Disc (Rag Joint)</option>
             <option value="slip_yoke">Splined Slip Yoke</option>
+            </optgroup>
           </select>
         </div>
+
+        <div id="df-controls" data-view hidden></div>
+        <div id="jnt-controls" data-view>
 
         <div class="control-group">
           <div class="control-label">
@@ -157,6 +169,7 @@ export function mountDrivetrainJoints(container) {
         </div>
 
         <div class="info-note" id="jnt-desc"></div>
+        </div>
       </aside>
     </div>
   `;
@@ -214,7 +227,15 @@ export function mountDrivetrainJoints(container) {
   }
   syncJointLimits();
 
+  let diff = null; // the differential has its own picture and controls, made the first time it is picked
   els.type.addEventListener('change', () => {
+    const isDiff = els.type.value === 'diff';
+    for (const [id, off] of [['df-stage', !isDiff], ['df-controls', !isDiff], ['jnt-stage', isDiff], ['jnt-controls', isDiff]]) container.querySelector(`#${id}`).hidden = off;
+    if (isDiff) {
+      diff ||= mountDifferential(container.querySelector('#df-stage'), container.querySelector('#df-controls'));
+      audio.playShiftClunk();
+      return;
+    }
     state.type = els.type.value;
     state.history = [];
     syncJointLimits();
@@ -425,6 +446,11 @@ export function mountDrivetrainJoints(container) {
   function step(now) {
     const dt = Math.min(0.032, (now - lastTime) / 1000);
     lastTime = now;
+    if (els.type.value === 'diff') {
+      diff.step(dt);
+      rafId = requestAnimationFrame(step);
+      return;
+    }
 
     const omegaIn = (state.rpm * 2 * Math.PI) / 60;
     state.thetaIn += omegaIn * dt;

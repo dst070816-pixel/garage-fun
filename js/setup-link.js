@@ -4,6 +4,7 @@
 export const SETUPS = {
   'brake-lab': { // [least, most, step] for a slider, or the words to choose from
     road: ['dry', 'wet', 'snow', 'ice'], speed: [20, 130, 5], push: [10, 100, 2], balance: [40, 95, 1], cone: [5, 400, 5], abs: ['on', 'off'],
+    who: ['line', 'you', 'tinker', 'aeb'], think: [50, 300, 10], // think: hundredths of a second
   },
 };
 

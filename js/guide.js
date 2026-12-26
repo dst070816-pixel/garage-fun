@@ -1,10 +1,10 @@
 // The step-by-step guide: a card along the bottom that walks through every control in a lab.
 // The real controls stay live. The card sees when a step has been done, and "Skip guide" is always there.
 // Words and steps: guide-steps.js.
-import { audio } from './audio.js?v=11';
+import { audio } from './audio.js?v=12';
 import { keysDrive } from './settings-menu.js?v=2';
-import { hands as h } from './help.js?v=12';
-import { GUIDES } from './guide-steps.js?v=12';
+import { hands as h } from './help.js?v=13';
+import { GUIDES } from './guide-steps.js?v=13';
 
 const STORE = 'garage.guides'; // labs whose guide was finished or skipped, so it doesn't open by itself again
 const seen = new Set();

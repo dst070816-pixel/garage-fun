@@ -2,11 +2,11 @@
 // The menu pushes in towards the card while its picture grows to fill the screen, the lab loads
 // behind it, then a part from that lab uncovers it. A click, Enter, Space or Escape skips it.
 // The parts are pictures of lit 3D models, made with /transition-parts, so nothing heavy runs here.
-import { drawCover, studio, COVER_W, COVER_H, PHOTOS } from './covers.js?v=9';
+import { drawCover, studio, COVER_W, COVER_H, PHOTOS } from './covers.js?v=10';
 import { drawDial } from './gauges.js?v=1';
 import { alpha } from './render-kit.js?v=2';
-import { audio } from './audio.js?v=11';
-import { suspensionSound } from './suspension-sound.js?v=5';
+import { audio } from './audio.js?v=12';
+import { suspensionSound } from './suspension-sound.js?v=6';
 
 const GROW = 0.6; // seconds
 const REVEAL = 1.35;
@@ -161,6 +161,37 @@ const SCENES = {
     }
     const car = PHOTOS['brake-lab'];
     if (car.naturalWidth) ctx.drawImage(car, x0 - shift, y0, cw, ch);
+    ctx.restore();
+  },
+
+  // A battery fills up from the left, block by block, and the lab shows through each full one.
+  'battery-trip'({ ctx, W, H, p, picture, once }) {
+    const n = 8;
+    const w = W / n;
+    const full = p * (n + 2);
+    if (p > 0.05) once('charge', () => audio.playPop());
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { // what is still covered
+      const k = smooth(clamp(full - i));
+      ctx.rect(i * w, 0, w + 1, H * (1 - k));
+    }
+    ctx.clip();
+    picture();
+    ctx.restore();
+    ctx.save();
+    for (let i = 0; i < n; i++) {
+      const k = smooth(clamp(full - i));
+      const gone = clamp(full - i - 1);
+      if (!k || gone >= 1) continue;
+      ctx.globalAlpha = 0.85 * (1 - gone);
+      const g = ctx.createLinearGradient(0, H * (1 - k), 0, H * (1 - k) + H * 0.5);
+      g.addColorStop(0, '#d6ffe6');
+      g.addColorStop(0.08, '#7dffae');
+      g.addColorStop(1, 'rgba(46,196,182,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(i * w + 3, H * (1 - k), w - 6, H * k);
+    }
     ctx.restore();
   },
 

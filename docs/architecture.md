@@ -23,9 +23,9 @@ scripts/  tests/      checks, version numbers, tests
 
 | Layer | Modules | Rule |
 |---|---|---|
-| Physics | `aero-physics` `brake-physics` `dyno-physics` `engine-physics` `suspension-physics` `joint-physics` `engine-torque` `iconic-specs` `road-load` `auto-transmission` | Pure maths, no page. Tested |
+| Physics | `aero-physics` `brake-physics` `dyno-physics` `engine-physics` `suspension-physics` `joint-physics` `diff-physics` `battery-physics` `engine-torque` `iconic-specs` `road-load` `auto-transmission` | Pure maths, no page. Tested |
 | 2D drawing | `render-kit` (materials) `gauges` `engine-view` `covers` | Draws in the canvas's logical size; `crispContext` handles sharp screens |
-| 3D drawing | `kit3d` (shared workshop) `car3d` `engine3d` `suspension3d` `dyno3d` `tunnel3d` `brake3d` | Loaded on demand; labs fall back to a flat picture |
+| 3D drawing | `kit3d` (shared workshop) `car3d` `engine3d` `suspension3d` `dyno3d` `tunnel3d` `brake3d` `diff3d` | Loaded on demand; labs fall back to a flat picture |
 | Sound | `audio` (one shared instance) `engine-worklet` `engine-voices` `exhaust-responses` `suspension-sound` `jersey-club` `lofi` | Starts only after the player's first click or key |
 | Controls | `gearbox` (lever, pedals, keys) `turning` (drag to look round) | Shared by labs |
 | Words | `guide-steps` `help-topics` `tinker-answers` `tinker-safety` | Text and rules only; windows are `guide`, `help`, `tinker` |

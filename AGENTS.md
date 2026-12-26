@@ -1,7 +1,7 @@
 # garage.fun
 
 A browser playground for real car engineering, for two audiences at once: children from 7 play with it, and adult learners and
-working engineers learn from it. Seven labs, plain HTML, CSS and JavaScript modules, no build step and no installed dependencies. How it fits together: [docs/architecture.md](docs/architecture.md).
+working engineers learn from it. Eight labs, plain HTML, CSS and JavaScript modules, no build step and no installed dependencies. How it fits together: [docs/architecture.md](docs/architecture.md).
 
 ## Commands
 

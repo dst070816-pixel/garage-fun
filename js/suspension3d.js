@@ -5,7 +5,7 @@
 import {
   THREE, V3, gl, extrude, box, rodZ, lathe, poly, circleHole, member, tube, part, painted, springGeometry, draw3D,
 } from './kit3d.js?v=1';
-import { buildWheel } from './car3d.js?v=2';
+import { buildWheel } from './car3d.js?v=3';
 import { solveCorner } from './suspension-physics.js?v=3';
 
 const PI = Math.PI;
