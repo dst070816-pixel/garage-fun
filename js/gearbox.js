@@ -6,7 +6,7 @@
 // The game owns `state` and its physics. This module writes state.clutch and
 // state.gear (the gear really in use, also for the automatic), and reads
 // state.rpm, state.wheelRpm, state.running, state.throttle and state.brake.
-import { audio } from './audio.js?v=11';
+import { audio } from './audio.js?v=12';
 import { keysDrive } from './settings-menu.js?v=2';
 import { createAutomatic } from './auto-transmission.js?v=3';
 

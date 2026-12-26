@@ -15,7 +15,7 @@ const photo = (name) => {
 export const PHOTOS = {
   'engine-sim': photo('engine-i4.webp'), 'iconic-engines': photo('engine-v8.webp'),
   'suspension-lab': photo('suspension.webp'), 'wind-tunnel': photo('car-lmp.webp'), 'dyno-tuner': photo('car-coupe.webp'),
-  'brake-lab': photo('car-coupe.webp'),
+  'brake-lab': photo('car-coupe.webp'), 'battery-trip': photo('car-coupe.webp'),
 };
 
 // Studio set: the front page's sunset as the wall, a polished dusk floor and a warm key light.
@@ -72,6 +72,43 @@ function reflect(ctx, floorY, a, draw) {
 }
 
 const COVERS = {
+  'battery-trip'(ctx, W, H) {
+    const floorY = 160;
+    studio(ctx, W, H, floorY, 200);
+    const car = PHOTOS['battery-trip'];
+    const drawCar = () => { // all but the exhaust pipe: this one is electric
+      ctx.save();
+      ctx.beginPath();
+      for (const [x, y] of [[0, 0], [1, 0], [1, 0.67], [0.982, 0.685], [0.955, 0.76], [0.955, 1], [0, 1]]) ctx.lineTo(60 + x * 240, 85 + y * 75);
+      ctx.clip();
+      ctx.drawImage(car, 60, 85, 240, 75);
+      ctx.restore();
+    };
+    drawCar();
+    reflect(ctx, floorY + 2, 0.16, drawCar);
+    // the charger, its cable and a glowing screen
+    groundShadow(ctx, 358, floorY + 4, 40, 6, 0.6);
+    const post = ctx.createLinearGradient(336, 0, 380, 0);
+    post.addColorStop(0, '#fffaf0'); post.addColorStop(1, '#b9aea4');
+    ctx.fillStyle = post;
+    ctx.beginPath(); ctx.roundRect(336, 44, 44, floorY - 40, 7); ctx.fill();
+    ctx.fillStyle = '#2ec4b6';
+    ctx.beginPath(); ctx.roundRect(336, 44, 44, 13, [7, 7, 0, 0]); ctx.fill();
+    ctx.fillStyle = '#17231f';
+    ctx.beginPath(); ctx.roundRect(343, 66, 30, 36, 3); ctx.fill();
+    ctx.fillStyle = '#7dffae';
+    ctx.shadowColor = '#7dffae'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(361, 69); ctx.lineTo(350, 87); ctx.lineTo(357, 87); ctx.lineTo(354, 99); ctx.lineTo(366, 81); ctx.lineTo(359, 81); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#17131c';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(338, 118); ctx.bezierCurveTo(318, 176, 300, 160, 281, 113); ctx.stroke();
+    ctx.fillStyle = '#2ec4b6';
+    ctx.beginPath(); ctx.arc(281, 112, 6, 0, Math.PI * 2); ctx.fill();
+    finish(ctx, W, H);
+  },
+
   'brake-lab'(ctx, W, H) {
     const floorY = 160;
     studio(ctx, W, H, floorY, 250);

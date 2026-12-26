@@ -2,7 +2,7 @@
 // door and the camera follows the car inside, then the menu appears.
 //   sunset-scene.js draws it, lofi.js plays it; this file is the words, buttons and timing.
 
-import { audio } from './audio.js?v=11';
+import { audio } from './audio.js?v=12';
 import { createSunsetScene } from './sunset-scene.js?v=2';
 import { createLofi } from './lofi.js?v=1';
 

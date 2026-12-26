@@ -1,7 +1,7 @@
 // The wind tunnel in 3D: car, moving belt, load scales, honeycomb, fan and smoke lines.
 // Nose at -x, air blows towards +x. All sizes in mm; every number comes from aero-physics.js.
 import { THREE, V3, gl, extrude, box, lathe, poly, member, part, painted, draw3D, project } from './kit3d.js?v=1';
-import { buildCar } from './car3d.js?v=2';
+import { buildCar } from './car3d.js?v=3';
 
 const PI = Math.PI;
 const STEP = 90; // mm between two points of a smoke line

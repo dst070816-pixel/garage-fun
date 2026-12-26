@@ -140,6 +140,40 @@ export function brakeRun({ speed, road, push, balance = 0.84, abs = true }, car 
   return { stopped, distance: x, time: t, heat, samples };
 }
 
+// Automatic emergency braking (AEB), as simple as it can be. Both numbers are our own choice, not any maker's: real systems combine
+// several sensors, usually warn the driver first, and their makers rarely publish their exact settings. It waits on purpose, because braking hard for nothing is dangerous too.
+export const AEB = {
+  check: 0.3, // s to be sure that something is there
+  ttc: 1.5, // s, brakes once the time to collision (gap / closing speed) is this short
+};
+/** Seconds from the cone popping up, gap metres ahead, to the helper braking. */
+export const aebDelay = (kmh, gap) => Math.max(AEB.check, gap / (kmh / 3.6) - AEB.ttc);
+
+/** The least time to collision, s, from which tyres alone can stop the car: speed / (2 x best grip x g). */
+export const leastWarning = (kmh, road) => kmh / 3.6 / (2 * bestSlip(ROADS[road]).grip * G);
+
+/**
+ * The same stop with a delay before it, s, in which the car rolls on at a steady speed. It is rounded to the 0.02 s between samples.
+ * Time and distance then count from the moment the cone popped up; delay and rolled (m) say where the brakes went on.
+ */
+export function withDelay(run, seconds) {
+  const n = Math.round(seconds / 0.02);
+  const [first] = run.samples;
+  const delay = n * 0.02;
+  const rolled = first.v * delay;
+  const before = Array.from({ length: n }, (_, i) => ({ ...first, t: i * 0.02, x: first.v * i * 0.02, slowing: 0 }));
+  const samples = [...before, ...run.samples.map((s) => ({ ...s, t: s.t + delay, x: s.x + rolled }))];
+  return { ...run, delay, rolled, distance: run.distance + rolled, time: run.time + delay, samples };
+}
+
+/** Speed in m/s when the front of the car is this many metres along, or 0 if it stops first. */
+export function speedAt({ samples }, metres) {
+  const i = samples.findIndex((s) => s.x >= metres);
+  if (i < 1) return i ? 0 : samples[0].v;
+  const [a, b] = [samples[i - 1], samples[i]];
+  return a.v + ((b.v - a.v) * (metres - a.x)) / (b.x - a.x || 1);
+}
+
 /**
  * The Highway Code's typical distances in metres, from its rule of thumb: 1 foot of thinking per mph, and mph x mph / 20 feet of braking.
  * They are for a dry road, and long on purpose: people, tyres and roads are rarely at their best.

@@ -1,5 +1,5 @@
-import { audio } from '../audio.js?v=11';
-import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=9';
+import { audio } from '../audio.js?v=12';
+import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=10';
 import {
   crispContext, labBackdrop, sideCarBody, sideWheel, groundShadow, coolingFan,
   instrumentPanel, glowStroke, tube, boltHead,
@@ -128,7 +128,7 @@ export function mountDynoTuner(container) {
 
   const canvas = container.querySelector('#dyno-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../dyno3d.js?v=2'));
+  const model = lab3d(() => import('../dyno3d.js?v=3'));
   const look = {};
   addTurning(canvas, { x: 0, y: 0, w: 492, h: 312 }, look, { ready: () => model.ready, yaw: [-75, 75], pitch: [-8, 50] });
 

@@ -1,5 +1,5 @@
-import { audio } from '../audio.js?v=11';
-import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=9';
+import { audio } from '../audio.js?v=12';
+import { createGearbox, bindPedal, keyIsForControl } from '../gearbox.js?v=10';
 import {
   crispContext, labBackdrop,
 } from '../render-kit.js?v=2';

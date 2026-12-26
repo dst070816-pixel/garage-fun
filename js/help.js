@@ -1,8 +1,8 @@
 // The Help button in the header: a window for when something is stuck or puzzling.
 // It looks at the page first and puts any problem it can see at the top. Words and fixes: help-topics.js.
-import { audio } from './audio.js?v=11';
+import { audio } from './audio.js?v=12';
 import { revealSetting } from './settings-menu.js?v=2';
-import { HELP } from './help-topics.js?v=11';
+import { HELP } from './help-topics.js?v=12';
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -100,7 +100,7 @@ export function mountHelp({ button, restartLab, restartSite, askTinker, startGui
     const steps = make('ol', 'help-steps', t.steps.map((s) => `<li>${s}</li>`).join(''));
     const row = make('div', 'btn-row');
     if (t.fix) row.append(btn('retro-btn retro-btn-primary', t.fix.label, () => runFix(t)));
-    if (t.show && $(t.show)) row.append(btn('retro-btn', 'Show me where', () => pointAt(t.show)));
+    if (t.show && $(t.show) && !$(t.show).closest('[data-view][hidden]')) row.append(btn('retro-btn', 'Show me where', () => pointAt(t.show)));
     page(t.q, false, steps, row, more(t));
   }
 

@@ -8,5 +8,7 @@ import './tinker.test.js';
 import './safety.test.js';
 import './labs.test.js';
 import './brake.test.js';
+import './diff.test.js';
+import './battery.test.js';
 
 await run();

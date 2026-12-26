@@ -1,9 +1,10 @@
-import { audio } from '../audio.js?v=11';
+import { audio } from '../audio.js?v=12';
 import { crispContext, sideCarBody, sideWheel, instrumentPanel } from '../render-kit.js?v=2';
 import { drawLcd } from '../gauges.js?v=1';
-import { CAR, ROADS, axleLoads, bestSlip, brakeRun, grip, highwayCode, samplesCsv } from '../brake-physics.js?v=1';
-import { writeSetup } from '../setup-link.js?v=1';
+import { AEB, CAR, ROADS, aebDelay, axleLoads, bestSlip, brakeRun, grip, highwayCode, leastWarning, samplesCsv, speedAt, withDelay } from '../brake-physics.js?v=2';
+import { writeSetup } from '../setup-link.js?v=2';
 import { G } from '../aero-physics.js?v=1';
+import { keysDrive } from '../settings-menu.js?v=2';
 import { addTurning, lab3d, dragHint } from '../turning.js?v=2';
 
 const [W, H] = [840, 480];
@@ -14,6 +15,9 @@ const NOSE = 380; // where the front bumper stays on the screen
 const AXLES = [(CAR_L - CAR_WB) / 78, (CAR_L + CAR_WB) / 78]; // metres behind the front bumper
 const ROAD = { top: 262, tyres: 318, bottom: 366 };
 const RUN_UP = 1.3; // seconds of driving before the line
+const WAIT = [1.8, 4.5]; // seconds before the cone pops up: any time in between, so it is a surprise
+const TOO_QUICK = 0.5; // seconds after Go!, or after braking, in which a second press is a slip of the finger
+const ROOM = 60; // metres to the cone when the surprise is first switched on
 const PATIENCE = 12; // seconds: a longer stop is played faster, and says so
 const LOCKED = 0.9; // slip
 const BALANCE = 84; // % at the front: just enough that the front wheels lock first on every road
@@ -25,6 +29,10 @@ const LOOK = {
   ice: { road: '#a4cbe2', edge: '#e4f0f7', line: '#e9f6fd', mark: 'rgba(255,255,255,0.75)', puff: '235,248,255', sky: ['#3b4a78', '#7f9ac8', '#d4e6f5'] },
 };
 
+// who brakes: at the line by itself, or after a cone pops up
+const WHO = { line: 'At the line', you: 'You press', tinker: 'Tinker presses', aeb: 'Robot helper' };
+const THOUGHT = '#c9a2ff';
+
 const mph = (kmh) => Math.round(kmh / 1.609344);
 const metres = (m) => (m < 100 ? m.toFixed(1) : String(Math.round(m)));
 
@@ -34,8 +42,9 @@ export function mountBrakeLab(container, setup) {
     <div class="game-shell">
       <div>
         <div class="canvas-frame">
-          <canvas id="br-canvas" width="${W}" height="${H}" role="img" aria-label="A car braking on a straight road with a traffic cone ahead. Below it, a ruler shows where the car stopped."></canvas>
+          <canvas id="br-canvas" width="${W}" height="${H}" role="img"></canvas>
         </div>
+        <p class="heard-only" id="br-alert" role="alert"></p>
 
         <div class="retro-panel drive-panel" style="align-items:center;">
           <button type="button" id="br-go" class="retro-btn retro-btn-primary" style="flex:1 0 150px; max-width:240px; min-height:60px; font-size:19px;">Go!</button>
@@ -44,7 +53,7 @@ export function mountBrakeLab(container, setup) {
 
         <div class="telemetry-strip">
           <div class="stat-box">
-            <div class="stat-label">Braking Distance</div>
+            <div class="stat-label" id="br-dist-name">Braking Distance</div>
             <div class="stat-value" id="br-dist">-</div>
           </div>
           <div class="stat-box">
@@ -83,6 +92,8 @@ export function mountBrakeLab(container, setup) {
           <dl class="sums" id="br-sums"></dl>
           <h3 class="more-title">What this lab leaves out</h3>
           <ul class="more-list">
+            <li>The robot helper: real ones combine several sensors, usually warn the driver first, and can miss things. They look mainly for vehicles and people, so many would ignore a cone. Ours always sees it, gives no warning, and pushes as hard as Brake Push says.</li>
+            <li>Lifting off: while the driver thinks, our car keeps its speed.</li>
             <li>Cornering and spinning: the car only goes straight, even when the back wheels lock.</li>
             <li>Springs: the load shifts to the front at once. In a real car it takes a moment.</li>
             <li>Heat and wear: the brakes and tyres never get hot or tired.</li>
@@ -101,6 +112,21 @@ export function mountBrakeLab(container, setup) {
 
       <aside class="retro-panel">
         <h2 class="panel-title">Stop before the cone</h2>
+
+        <div class="control-group">
+          <div class="control-label" id="br-who-name">Who brakes?</div>
+          <div class="btn-grid" id="br-who" role="group" aria-labelledby="br-who-name">
+            ${Object.entries(WHO).map(([id, name]) => `<button type="button" class="retro-btn retro-btn-sm" data-who="${id}">${name}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="control-group" id="br-think-group">
+          <div class="control-label">
+            <span>Thinking Time</span>
+            <span class="control-val" id="val-brthink"></span>
+          </div>
+          <input id="sl-brthink" type="range" min="50" max="300" step="10" />
+        </div>
 
         <div class="control-group">
           <label class="control-label" for="br-road">Road</label>
@@ -141,7 +167,10 @@ export function mountBrakeLab(container, setup) {
           </div>
         </div>
 
-        <div class="info-note">
+        <div class="info-note" id="br-surprise-note">
+          The <strong>robot helper</strong> is only a backup. Real ones can miss things, so a driver must always look and leave room. Its real name is automatic emergency braking (AEB). Ours is a simple one, not any maker's own. Pressing a button is quicker than moving your foot in a real car, and here you know a cone is coming. So real drivers need longer than you do.
+        </div>
+        <div class="info-note" id="br-line-note">
           This car has very good tyres. It brakes as soon as it reaches the line. Real drivers need time to think first, so real cars go further. The <strong>Highway Code</strong> is the UK's book of road rules. Its number is thinking + braking on a dry road. On real roads, always leave more room.
         </div>
       </aside>
@@ -156,13 +185,21 @@ export function mountBrakeLab(container, setup) {
     go: $('#br-go'), note: $('#br-note'), dist: $('#br-dist'), time: $('#br-time'), g: $('#br-g'), code: $('#br-code'), road: $('#br-road'),
   };
 
-  const set = { road: 'dry', speed: 80, push: 100, balance: BALANCE, cone: 35, abs: true, ...setup };
+  const set = { road: 'dry', speed: 80, push: 100, balance: BALANCE, cone: 35, abs: true, who: 'line', think: 150, ...setup };
   if (setup?.abs) set.abs = setup.abs === 'on';
   let hello = setup ? 'This setup came from a link. ' : '';
   let run = null; // the stop being shown, or the one just finished
   let last = null; // the stop before it: { distance, words }
   let phase = 'ready'; // 'ready' | 'going' | 'done'
-  let clock = 0; // seconds since the car reached the line; below 0 it is still driving up to it
+  let clock = 0; // seconds since the car reached the line, or since the cone popped up; below 0 it is still driving up to it
+  let shownAt = 0; // when the cone popped up, in real milliseconds: a slow device must not make anyone look quicker than they were
+  let swallow = false; // this press of the button has braked, so the click that ends it must not do anything else
+  let held = ''; // the key that braked, until it is let go
+  let settled = 0; // real milliseconds; until then a press of the button is a second tap by accident
+  let releasing = 0; // timer
+  let saying = 0; // timer: while a slider moves, the words wait until it rests, so a screen reader is not flooded
+  let late = false; // nobody pressed: the brakes went on at the cone
+  let wait = RUN_UP; // seconds of driving before the line, or before the cone pops up
   let rate = 1; // how much faster than real life a very long stop is shown
   let puffs = [];
   let coneHit = null; // clock when the cone was hit
@@ -170,8 +207,17 @@ export function mountBrakeLab(container, setup) {
   let nextSqueal = 0;
   let nextFacts = 0; // when the written numbers are next worked out
   let absUntil = 0; // clock until which the ABS light stays on, so it does not flicker
-  const say = (text) => { if (els.note.textContent !== text) els.note.textContent = text; }; // the same words again would be read out again
+  const surprise = () => set.who !== 'line';
+  const popped = () => !surprise() || phase === 'done' || (phase === 'going' && clock >= 0); // can the cone be seen?
+  const listening = () => phase === 'going' && set.who === 'you' && !run; // waiting for the player to brake
+  const say = (text, wait = 0) => {
+    clearTimeout(saying);
+    if (wait) { saying = setTimeout(() => say(text), wait); return; }
+    if (els.note.textContent !== text) els.note.textContent = text; // the same words again would be read out again
+  };
 
+  const seconds = (s) => `${s.toFixed(2).replace(/0$/, '')} s`;
+  const who = (r) => (late ? 'nobody pressed in time' : { you: `you pressed after ${seconds(r.delay)}`, tinker: `Tinker pressed after ${seconds(r.delay)}`, aeb: `the robot helper braked after ${seconds(r.delay)}` }[set.who]);
   const words = (s) => `${ROADS[s.road].name.toLowerCase()}, ${s.speed} km/h, brakes at ${s.push}%, ABS ${s.abs ? 'on' : 'off'}${s.balance === BALANCE ? '' : `, ${s.balance}% of the braking at the front`}`;
 
   // ---- controls ----
@@ -180,6 +226,14 @@ export function mountBrakeLab(container, setup) {
     $('#val-brpush').textContent = `${set.push}%`;
     $('#val-brcone').textContent = `${set.cone} m`;
     $('#val-brbal').textContent = `${set.balance}% front, ${100 - set.balance}% back`;
+    $('#val-brthink').textContent = seconds(set.think / 100);
+    canvas.setAttribute('aria-label', surprise()
+      ? 'A car driving on a straight road. A traffic cone pops up ahead by surprise. Below it, a ruler shows where the car stopped.'
+      : 'A car braking on a straight road with a traffic cone ahead. Below it, a ruler shows where the car stopped.');
+    $('#br-think-group').hidden = set.who !== 'tinker';
+    $('#br-surprise-note').hidden = !surprise();
+    $('#br-line-note').hidden = surprise();
+    $('#br-dist-name').textContent = surprise() ? 'Before braking + braking' : 'Braking Distance';
     const code = highwayCode(set.speed);
     const [think, brake] = [Math.round(code.thinking), Math.round(code.braking)];
     els.code.textContent = `${think} + ${brake} = ${think + brake} m`;
@@ -188,37 +242,55 @@ export function mountBrakeLab(container, setup) {
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on);
     });
+    container.querySelectorAll('[data-who]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.who === set.who);
+      b.setAttribute('aria-pressed', b.dataset.who === set.who);
+    });
   };
   /** A changed setting puts the car back at the start, ready for the next go. */
-  function change(key, value) {
+  function change(key, value, wait = 0) {
     if (set[key] === value) return;
     remember();
     hello = '';
+    if (key === 'who' && !surprise() !== (value === 'line')) {
+      last = null; // measured from a different place, so not a fair comparison
+      if (value !== 'line' && set.cone < ROOM) $('#sl-brcone').value = set.cone = ROOM; // room for thinking too
+    }
     set[key] = value;
-    ready();
+    ready(wait);
     show();
   }
-  function ready() {
+  function ready(wait = 0) {
     phase = 'ready';
     run = null;
+    rate = 1;
+    $('#br-alert').textContent = '';
     $('#br-shared').textContent = '';
     $('#br-address').hidden = true;
+    late = false;
     clock = -RUN_UP;
     puffs = [];
     coneHit = null;
     nod = 0;
     audio.updateWind(0);
     els.go.textContent = 'Go!';
+    els.go.classList.remove('brake-now');
     nextFacts = 0;
-    absUntil = 0;
-    say(`${hello}Will it stop before the cone? Press Go! to find out.${last ? ` Last time it took ${metres(last.distance)} m (${last.words}).` : ''}`);
+    absUntil = -Infinity;
+    const plan = {
+      line: 'Will it stop before the cone? Press Go! to find out.',
+      you: `A cone will pop up ${set.cone} m ahead. Press Go! When you see the cone, press BRAKE! as fast as you can.`,
+      tinker: `A cone will pop up ${set.cone} m ahead. Tinker will brake after ${seconds(set.think / 100)} of thinking. Press Go!`,
+      aeb: `A cone will pop up ${set.cone} m ahead. Can the robot helper stop in time? Press Go!`,
+    }[set.who];
+    say(`${hello}${plan}${last ? ` Last time it took ${metres(last.distance)} m (${last.words}).` : ''}`, wait);
     for (const el of [els.dist, els.time, els.g]) el.textContent = '-';
   }
   const remember = () => { if (phase === 'done') last = { distance: run.distance, words: run.words }; };
 
-  for (const [id, key] of [['#sl-brspeed', 'speed'], ['#sl-brpush', 'push'], ['#sl-brcone', 'cone'], ['#sl-brbal', 'balance']]) {
+  for (const [id, key] of [['#sl-brspeed', 'speed'], ['#sl-brpush', 'push'], ['#sl-brcone', 'cone'], ['#sl-brbal', 'balance'], ['#sl-brthink', 'think']]) {
     $(id).value = set[key];
-    $(id).addEventListener('input', (e) => change(key, Number(e.target.value)));
+    $(id).addEventListener('input', (e) => change(key, Number(e.target.value), 500));
   }
   els.road.value = set.road;
   els.road.addEventListener('change', () => { change('road', els.road.value); audio.playClick(); });
@@ -229,16 +301,118 @@ export function mountBrakeLab(container, setup) {
     audio.playClick();
   });
 
+  $('#br-who').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-who]');
+    if (!btn) return;
+    change('who', btn.dataset.who);
+    audio.playClick();
+  });
+
+  // The player's brake counts from the moment the button goes down, not when it is let go.
+  function press(when) {
+    if (clock < TOO_QUICK - wait) return;
+    settled = performance.now() + TOO_QUICK * 1000;
+    if (clock >= 0) {
+      const took = Math.max(0, (when - shownAt) / 1000);
+      late = took >= reach();
+      brakeNow(Math.min(took, reach()));
+      return;
+    }
+    ready();
+    say('Too soon! There was no cone yet. Braking hard for nothing can surprise the driver behind you. Press Go! to try again.');
+  }
+  const reach = () => set.cone / (set.speed / 3.6); // seconds from the cone popping up to the car reaching it
+  /** The press is over. Its click comes just after this, if it comes at all. */
+  function released() {
+    clearTimeout(releasing);
+    releasing = setTimeout(() => { swallow = false; }, 400);
+  }
+  els.go.addEventListener('pointerdown', (e) => {
+    clearTimeout(releasing);
+    swallow = false;
+    if (e.button || !listening()) return;
+    swallow = true;
+    press(e.timeStamp);
+  });
+  const onUp = () => { if (swallow) released(); };
+  const onKeyUp = (e) => {
+    if (e.key.toLowerCase() !== held) return;
+    held = '';
+    released();
+  };
+  const onBlur = () => { held = ''; swallow = false; };
+  // Nobody can see the cone from another tab, so that try does not count.
+  const onHidden = () => {
+    if (!document.hidden || !listening()) return;
+    ready();
+    say('You looked away, so that try does not count. Press Go! to try again.');
+  };
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+  document.addEventListener('visibilitychange', onHidden);
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // a shortcut of the browser
+    const mine = e.target === els.go;
+    const key = e.key.toLowerCase();
+    if (key === held) { e.preventDefault(); return; } // still holding the brake: it must not press the button again, or scroll the page
+    if (mine && e.repeat && (key === ' ' || key === 'enter')) { e.preventDefault(); return; } // holding Go! presses it once
+    if (mine) swallow = false;
+    if (!listening()) return;
+    const pushed = (mine && (key === ' ' || key === 'enter')) || (keysDrive() && [' ', 's', 'arrowdown'].includes(key) && (mine || !e.target.closest?.('button, a, input, select, summary, dialog')));
+    if (!pushed) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    clearTimeout(releasing);
+    held = key;
+    swallow = mine;
+    press(e.timeStamp);
+  }
+  window.addEventListener('keydown', onKey);
+
   els.go.addEventListener('click', () => {
+    if (swallow) { swallow = false; return; }
+    if (performance.now() < settled) return;
+    if (listening()) { press(performance.now()); return; } // a screen reader or voice control: a click with no press before it
     audio.playClick();
     if (phase === 'going') { finish(); return; }
     remember();
     hello = '';
     ready();
+    wait = surprise() ? WAIT[0] + Math.random() * (WAIT[1] - WAIT[0]) : RUN_UP;
+    clock = -wait;
+    phase = 'going';
+    nextSqueal = 0;
+    if (set.who === 'you') {
+      els.go.textContent = 'Wait for it...'; // it becomes the brake when the cone pops up
+      say('Watch the road...');
+      return;
+    }
+    work({ line: null, tinker: set.think / 100, aeb: aebDelay(set.speed, set.cone) }[set.who]);
+    els.go.textContent = 'Skip to the end';
+    say(surprise() ? 'Watch the road...' : `The brakes go on at the yellow line.${faster()}`);
+    if (calm) finish();
+  });
+  const faster = () => (rate > 1.05 ? ` This is a long stop, so it is shown ${rate.toFixed(1)} times faster than real life.` : '');
+
+  function brakeNow(delay) {
+    settled = performance.now() + TOO_QUICK * 1000;
+    work(delay);
+    clock = run.delay;
+    els.go.textContent = 'Skip to the end';
+    els.go.classList.remove('brake-now');
+    if (calm) finish();
+  }
+
+  /** Works out the whole stop. delay = seconds from the cone popping up to the brakes, or null when they go on at the line. */
+  function work(delay) {
     const { road, speed, push, balance, abs } = set;
     run = brakeRun({ road, speed, push: push / 100, balance: balance / 100, abs });
+    rate = Math.max(1, run.time / PATIENCE);
+    run = withDelay(run, delay || 0);
     run.hardest = run.samples.reduce((a, b) => (b.slowing > a.slowing ? b : a));
-    run.words = words(set);
+    run.words = `${delay === null ? '' : `${who(run)}, `}${words(set)}`;
     run.eased = run.samples.some((s) => s.easing.some(Boolean));
     run.locked = [0, 1].map((a) => run.samples.some((s) => s.v > 2 && s.slip[a] > LOCKED));
     const first = run.samples.find((s) => s.v > 2 && Math.max(...s.slip) > LOCKED);
@@ -250,13 +424,7 @@ export function mountBrakeLab(container, setup) {
       s.turned = turned;
       before = s;
     }
-    rate = Math.max(1, run.time / PATIENCE);
-    phase = 'going';
-    els.go.textContent = 'Skip to the end';
-    say(`The brakes go on at the yellow line.${rate > 1.05 ? ` This is a long stop, so it is shown ${rate.toFixed(1)} times faster than real life.` : ''}`);
-    nextSqueal = 0;
-    if (calm) finish();
-  });
+  }
 
   /** Stretches of road where each axle's tyres slid: [[[from, to], ...], ...] in metres travelled. */
   function slides(samples) {
@@ -271,6 +439,16 @@ export function mountBrakeLab(container, setup) {
     });
   }
 
+  /** Why the robot helper hit the cone: a setting, its own rule, or the road itself. */
+  function whyMissed() {
+    const { road, speed, push, balance, abs, cone } = set;
+    const stops = (better) => withDelay(brakeRun({ road, speed, push: push / 100, balance: balance / 100, abs, ...better }), run.delay).distance <= cone;
+    const [, fix] = [[{ push: 1 }, 'A harder Brake Push'], [{ abs: true }, 'Switching ABS on'], [{ push: 1, abs: true }, 'A harder Brake Push with ABS on']].find(([better]) => stops(better)) || [];
+    if (fix) return `${fix} would have stopped it in time.`;
+    if (reach() - AEB.check > leastWarning(speed, road)) return `Ours waits until ${AEB.ttc} seconds are left, and that was too late here. Braking sooner could have stopped it, but then it might also brake hard for nothing.`;
+    return 'No robot can beat too much speed or a slippery road.';
+  }
+
   function finish() {
     phase = 'done';
     clock = run.time;
@@ -278,7 +456,15 @@ export function mountBrakeLab(container, setup) {
     audio.updateWind(0);
     const spare = set.cone - run.distance;
     const now = metres(run.distance);
-    const parts = [spare >= 0 ? `★ Stopped ${metres(spare)} m before the cone!` : `Bonk! It needed ${metres(-spare)} m more.`, `It took ${now} m.`];
+    const parts = [spare >= 0 ? `★ Stopped ${metres(spare)} m before the cone!` : `Bonk! It needed ${metres(-spare)} m more.`];
+    if (surprise()) {
+      if (spare < 0) parts.push(`It was going ${Math.max(1, Math.round(speedAt(run, set.cone) * 3.6))} km/h at the cone.`);
+      const by = who(run);
+      parts.push(late ? 'Nobody pressed in time, so the brakes went on at the cone.' : `${by[0].toUpperCase()}${by.slice(1)}.`);
+      parts.push(`The car went ${metres(run.rolled)} m before the brakes, then ${metres(run.distance - run.rolled)} m braking.`);
+      if (set.who === 'you' && !late) parts.push('That was a finger on a button. In a real car you must also move your foot, and nobody tells you a cone is coming. So it takes longer.');
+      if (set.who === 'aeb') parts.push(spare < 0 ? `${whyMissed()} The driver must look ahead, slow down and leave room.` : 'Ours always sees the cone. Real ones can miss things. It is only a backup, so the driver must always look.');
+    } else parts.push(`It took ${now} m.`);
     if (run.locked.some(Boolean)) {
       parts.push(`The ${run.locked.every(Boolean) ? 'wheels' : run.locked[0] ? 'front wheels' : 'back wheels'} locked and slid${run.locked[0] ? ', so the driver could not steer' : ''}.`);
       if (run.tailFirst) parts.push('The back wheels went first: a real car could spin round.');
@@ -291,7 +477,8 @@ export function mountBrakeLab(container, setup) {
     say(parts.join(' '));
     nextFacts = 0;
     els.go.textContent = 'Go again';
-    els.dist.textContent = `${now} m`;
+    els.go.classList.remove('brake-now');
+    els.dist.textContent = surprise() ? `${metres(run.rolled)} + ${metres(run.distance - run.rolled)} = ${now} m` : `${now} m`;
     els.time.textContent = `${run.time.toFixed(1)} s`;
     els.g.textContent = `${(Math.max(...run.samples.map((s) => s.slowing)) / G).toFixed(2)} g`;
   }
@@ -302,7 +489,7 @@ export function mountBrakeLab(container, setup) {
   function moment() {
     if (!run || clock <= 0) {
       const v = set.speed / 3.6;
-      const x = phase === 'ready' ? -5 : clock * v;
+      const x = phase === 'ready' ? -5 : calm ? 0 : clock * v; // with less motion the car waits where the cone will pop up
       return { x, v: phase === 'ready' ? 0 : v, slowing: 0, slip: [0, 0], load: still, grip: [0, 0], turned: [x, x], easing: [false, false], braking: false };
     }
     const list = run.samples;
@@ -312,7 +499,7 @@ export function mountBrakeLab(container, setup) {
     const mix = (p, q) => p + (q - p) * k;
     return {
       x: mix(a.x, b.x), v: mix(a.v, b.v), slowing: mix(a.slowing, b.slowing), slip: a.slip.map((s, n) => mix(s, b.slip[n])), load: a.load, grip: a.grip,
-      wheel: a.wheel, turned: a.turned.map((m, n) => mix(m, b.turned[n])), easing: a.easing, braking: true,
+      wheel: a.wheel, turned: a.turned.map((m, n) => mix(m, b.turned[n])), easing: a.easing, braking: clock >= run.delay,
     };
   }
 
@@ -358,11 +545,43 @@ export function mountBrakeLab(container, setup) {
     ctx.restore();
   }
 
+  /** The cone pops up too far away to see in the picture, so a big sign shows it until the brakes go on. */
+  function drawWarning() {
+    if (!surprise() || phase !== 'going' || clock < 0 || lineAt() !== null) return;
+    const s = Math.max(1, Math.min(2, 640 / (canvas.clientWidth || W))); // bigger on a phone, from its top right corner
+    ctx.save();
+    ctx.translate(822 * (1 - s), 114 * (1 - s));
+    ctx.scale(s, s);
+    ctx.fillStyle = '#ffd23f';
+    ctx.strokeStyle = '#2b2422';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(530, 114, 292, 92, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(582, 196);
+    ctx.scale(1.7, 1.7);
+    paintCone();
+    ctx.restore();
+    ctx.fillStyle = '#2b2422';
+    ctx.textAlign = 'left';
+    ctx.font = '700 44px "Space Grotesk", sans-serif';
+    ctx.fillText('CONE!', 632, 160);
+    ctx.font = '700 25px "Space Grotesk", sans-serif';
+    ctx.fillText(`${set.cone} m ahead`, 634, 191);
+    ctx.restore();
+  }
+
   function drawCone(x) {
     const gone = flown();
     ctx.save();
     ctx.translate(x + gone * 260, ROAD.tyres + 6 - Math.max(0, gone * 240 - gone * gone * 330));
     ctx.rotate(Math.min(1.57, gone * 6));
+    paintCone();
+    ctx.restore();
+  }
+  function paintCone() {
     ctx.fillStyle = '#2b2422';
     ctx.fillRect(-15, -4, 30, 5);
     ctx.fillStyle = '#ff7a1a';
@@ -373,7 +592,6 @@ export function mountBrakeLab(container, setup) {
     ctx.beginPath();
     ctx.moveTo(-7.8, -18); ctx.lineTo(-5.6, -28); ctx.lineTo(5.6, -28); ctx.lineTo(7.8, -18);
     ctx.fill();
-    ctx.restore();
   }
 
   // On a phone the picture is shown much smaller, so its words are drawn bigger.
@@ -444,17 +662,24 @@ export function mountBrakeLab(container, setup) {
     ctx.fillStyle = look.line;
     for (let x = Math.floor(left / 6) * 6; x < right; x += 6) ctx.fillRect(screenX(x, m.x), ROAD.top + 18, 2.4 * PX, 4);
     // a post every 10 metres
-    for (let x = Math.max(0, Math.ceil(left / 10) * 10); x < right + 1; x += 10) {
+    for (let x = Math.max(surprise() ? -Infinity : 0, Math.ceil(left / 10) * 10); x < right + 1; x += 10) {
       const sx = screenX(x, m.x);
       ctx.fillStyle = '#e9e4d8';
       ctx.fillRect(sx - 2, 222, 4, 36);
-      if (x) label(`${x} m`, sx, 216);
+      if (x > 0 && popped()) label(`${x} m`, sx, 216);
     }
-    if (left < 1) { // the line where the brakes go on
-      const sx = screenX(0, m.x);
+    if (surprise() && popped()) { // the road covered before braking
+      ctx.fillStyle = 'rgba(176,124,255,0.55)';
+      const from = Math.max(-10, screenX(0, m.x));
+      ctx.fillRect(from, ROAD.top + 26, Math.max(0, screenX(rolled(m), m.x) - from), ROAD.bottom - ROAD.top - 30);
+      if (left < 1) label('CONE!', screenX(0, m.x), 216, THOUGHT);
+    }
+    const brakes = lineAt();
+    if (brakes !== null && left < brakes + 1) { // the line where the brakes go on
+      const sx = screenX(brakes, m.x);
       ctx.fillStyle = '#ffd23f';
       ctx.fillRect(sx - 4, ROAD.top, 8, ROAD.bottom - ROAD.top);
-      label('BRAKE', sx, 216, '#ffd23f');
+      label('BRAKE', sx, surprise() ? 200 : 216, '#ffd23f');
     }
     if (run) { // rubber left on the road
       ctx.fillStyle = look.mark;
@@ -464,6 +689,14 @@ export function mountBrakeLab(container, setup) {
       }));
     }
   }
+
+  /** Where the yellow line is, or null while nobody has braked yet. */
+  function lineAt() {
+    if (!surprise()) return 0;
+    return run && popped() && clock >= run.delay ? run.rolled : null;
+  }
+  /** Metres covered since the cone popped up with the brakes still off. */
+  const rolled = (m) => (surprise() && popped() ? Math.max(0, Math.min(m.x, run ? run.rolled : Infinity)) : 0);
 
   const softPuffs = {};
   function puffPicture(colour) { // a round cloud with soft edges, painted once for each colour
@@ -514,21 +747,27 @@ export function mountBrakeLab(container, setup) {
     ctx.font = `bold ${10 * big}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'left';
     if (big === 1) ctx.fillText('HOW FAR DID IT GO?', 20, 392);
-    const code = highwayCode(set.speed).braking;
-    const far = Math.max(set.cone, run?.distance || 0, last?.distance || 0, code) * 1.06;
+    const { thinking, braking } = highwayCode(set.speed);
+    const code = braking + (surprise() ? thinking : 0);
+    const far = Math.max(set.cone, popped() ? m.x : 0, run && lineAt() !== null ? run.distance : 0, last?.distance || 0, code) * 1.06;
     const at = (d) => x0 + ((x1 - x0) * Math.max(0, d)) / far;
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.fillRect(x0, y - 3, x1 - x0, 6);
     ctx.fillStyle = run && m.x > set.cone ? '#ff8b7b' : '#7dffae';
-    if (run) ctx.fillRect(x0, y - 5, at(m.x) - x0, 10);
+    if (phase !== 'ready') ctx.fillRect(x0, y - 5, at(m.x) - x0, 10);
+    ctx.fillStyle = THOUGHT;
+    ctx.fillRect(x0, y - 5, at(rolled(m)) - x0, 10);
     const tick = (d, colour, up) => { ctx.fillStyle = colour; ctx.fillRect(at(d) - 1.5, up ? y - 16 : y, 3, 16); };
     const wide = (text) => { ctx.font = `700 ${12 * big}px "Space Grotesk", sans-serif`; return ctx.measureText(text).width; };
     const within = (x, w) => Math.max(x0 - 10, Math.min(W - 24 - w, x));
     tick(set.cone, '#ff9a4d', true);
     const cone = `Cone ${set.cone} m`;
-    label(cone, within(at(set.cone) + 8, wide(cone)), y - 10, '#ff9a4d', 12, 'left');
+    const coneX = within(at(set.cone) + 8, wide(cone));
+    label(cone, coneX, y - 10, '#ff9a4d', 12, 'left');
+    const early = `Before braking ${metres(rolled(m))} m`;
+    if (rolled(m) && x0 + wide(early) + 14 < coneX) label(early, x0, y - 10, THOUGHT, 12, 'left');
     // under the bar, side by side and never on top of each other
-    const under = [{ d: code, text: `Highway Code braking ${Math.round(code)} m${big > 1.2 ? '' : ' (dry road)'}`, colour: '#b9c3f5' }];
+    const under = [{ d: code, text: `Highway Code ${surprise() ? 'thinking + braking' : 'braking'} ${Math.round(code)} m${big > 1.2 ? '' : ' (dry road)'}`, colour: '#b9c3f5' }];
     if (last) under.push({ d: last.distance, text: `Last time ${metres(last.distance)} m`, colour: '#ffe9a8' });
     under.sort((a, b) => a.d - b.d);
     for (const u of under) { tick(u.d, u.colour, false); u.w = wide(u.text); u.x = within(at(u.d) - u.w / 2, u.w); }
@@ -571,14 +810,14 @@ export function mountBrakeLab(container, setup) {
         if (p) label(text, p.x, p.y + 12 + 12 * big, colour, 12);
       });
     }
-    if (phase === 'going' && rate > 1.05) {
+    if (phase === 'going' && rate > 1.05 && run && clock >= run.delay) {
       if (big > 1.2) label(`${rate.toFixed(1)} times faster than real life`, W - 14, 84 * big, '#ffd23f', 13, 'right');
       else label(`Shown ${rate.toFixed(1)} times faster than real life`, W - 18, 36, '#ffd23f', 13, 'right');
     }
   }
 
   // ---- the same picture in 3D, if this device can ----
-  const model = lab3d(() => import('../brake3d.js?v=1'));
+  const model = lab3d(() => import('../brake3d.js?v=2'));
   const VIEW = { x: 0, y: 0, w: W, h: 380 };
   const turning = {};
   addTurning(canvas, VIEW, turning, { ready: () => model.ready, yaw: [-60, 50], pitch: [-7, 45] });
@@ -587,14 +826,19 @@ export function mountBrakeLab(container, setup) {
   /** Returns the function that says where a place on the road is in the picture, or null: then the flat picture is drawn instead. */
   function draw3d(m) {
     const at = model.draw(ctx, VIEW, { x: 10, y: 70, w: W - 20, h: 296 }, {
-      road: set.road, x: m.x, turned: m.turned, nod, braking: phase === 'going' && m.braking, hardest: m.slowing / G,
-      coneAt: set.cone, gone: flown(), last: last ? last.distance : null, sliding: run?.sliding || none,
+      surprise: surprise(), lineAt: lineAt(), rolled: rolled(m), road: set.road, x: m.x, turned: m.turned, nod, braking: phase === 'going' && m.braking, hardest: m.slowing / G,
+      coneAt: popped() ? set.cone : null, gone: flown(), last: last ? last.distance : null, sliding: run?.sliding || none,
     }, turning.turn);
     if (!at) return null;
     ctx.fillStyle = '#1b1420'; // behind the ruler
     ctx.fillRect(0, VIEW.h, W, H - VIEW.h);
+    const sign = (d, up, text, colour) => { const p = at(d, up, 2525); if (p && p.x > -40 && p.x < W + 40) label(text, p.x, p.y, colour); };
+    if (surprise() && popped()) {
+      sign(0, 1500, 'CONE!', THOUGHT);
+      if (lineAt() !== null) sign(lineAt(), 1500, 'BRAKE', '#ffd23f');
+    }
     let before = null; // signs along the road, as long as there is room for them
-    for (let d = Math.max(0, Math.ceil((m.x - 12) / 10) * 10); d < m.x + 90; d += 10) {
+    for (let d = Math.max(surprise() ? 10 : 0, Math.ceil((m.x - 12) / 10) * 10); popped() && d < m.x + 90; d += 10) {
       const p = at(d, 1150, 2525);
       if (!p || p.x < -40 || p.x > W + 40 || p.y > VIEW.h - 20 || (p.x > at.car.left - 20 && p.x < at.car.right + 10 && p.y > at.car.top - 14) || (before && Math.abs(p.x - before.x) < 52 * big)) continue;
       before = p;
@@ -679,8 +923,18 @@ export function mountBrakeLab(container, setup) {
       ['Load that shifts to the front', 'mass x slowing x height / wheelbase',
         `${num(CAR.mass)} x ${m.slowing.toFixed(2)} x ${CAR.h} / ${CAR.wb} = ${num((CAR.mass * m.slowing * CAR.h) / CAR.wb)} N`],
       ['Moving energy at the line', '1/2 x mass x speed²', `1/2 x ${num(CAR.mass)} x ${v.toFixed(2)}² = ${num((CAR.mass * v * v) / 2000)} kJ (the turning wheels add a little)`],
-      ['Shortest stop from tyres alone (air helps too, so a long stop can beat it)', 'speed² / (2 x best grip x g)', `${v.toFixed(2)}² / (2 x ${best.grip.toFixed(2)} x ${G}) = ${metres((v * v) / (2 * best.grip * G))} m${phase === 'done' ? `. This stop: ${metres(run.distance)} m` : ''}`],
+      ['Shortest stop from tyres alone (air helps too, so a long stop can beat it)', 'speed² / (2 x best grip x g)', `${v.toFixed(2)}² / (2 x ${best.grip.toFixed(2)} x ${G}) = ${metres((v * v) / (2 * best.grip * G))} m${phase === 'done' ? `. This stop: ${metres(run.distance - run.rolled)} m` : ''}`],
     ];
+    if (surprise()) {
+      const delay = run && lineAt() !== null ? run.delay : null;
+      sums.unshift(
+        ['Distance before braking', 'speed x time before the brakes', delay === null ? 'press Go! first' : `${v.toFixed(2)} x ${delay.toFixed(2)} = ${metres(run.rolled)} m`],
+        ['Time to collision (TTC) when the cone pops up', 'gap / closing speed', `${set.cone} / ${v.toFixed(2)} = ${(set.cone / v).toFixed(2)} s`],
+        ['Least warning from tyres alone, with no thinking', 'speed / (2 x best grip x g)', `${v.toFixed(2)} / (2 x ${best.grip.toFixed(2)} x ${G}) = ${leastWarning(set.speed, set.road).toFixed(2)} s`],
+        ['When the robot helper brakes', `once TTC is ${AEB.ttc} s, after at least ${AEB.check} s of checking (our own numbers)`,
+          `the larger of ${AEB.check} and ${(set.cone / v).toFixed(2)} - ${AEB.ttc} = ${aebDelay(set.speed, set.cone).toFixed(2)} s. Braking earlier would mean more false alarms`],
+      );
+    }
     $('#br-sums').innerHTML = sums.map(([name, sum, now]) => `<div><dt>${name}</dt><dd>${sum}<br><strong>${now}</strong></dd></div>`).join(''); // our own words and numbers only
   }
 
@@ -700,7 +954,7 @@ export function mountBrakeLab(container, setup) {
     const url = URL.createObjectURL(new Blob([samplesCsv(run.samples)], { type: 'text/csv' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `brake-lab-${set.road}-${set.speed}kmh-push${set.push}-front${set.balance}-abs-${setupWords().abs}.csv`;
+    a.download = `brake-lab-${set.road}-${set.speed}kmh-push${set.push}-front${set.balance}-abs-${setupWords().abs}${surprise() ? `-${set.who}` : ''}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     $('#br-shared').textContent = `Saved as ${a.download}. Open it with any spreadsheet.`;
@@ -739,8 +993,26 @@ export function mountBrakeLab(container, setup) {
     const dt = Math.min(0.05, (now - before) / 1000);
     before = now;
     if (phase === 'going') {
-      clock += dt * (clock > 0 ? rate : 1);
-      if (clock >= run.time) finish();
+      const was = clock;
+      if (listening() && was >= 0) clock = Math.max(was, (now - shownAt) / 1000); // real time: this is what the player's press is measured against
+      else clock += dt * (run && clock >= run.delay ? rate : 1);
+      if (surprise() && was < 0 && clock >= 0) {
+        clock = 0; // the cone is first seen in this very picture
+        shownAt = performance.now();
+        audio.playPop();
+        $('#br-alert').textContent = 'Cone!';
+        if (set.who === 'you') {
+          els.go.textContent = 'BRAKE!';
+          els.go.classList.add('brake-now');
+        }
+        say({ you: 'Cone! BRAKE!', tinker: 'Cone! Tinker is thinking...', aeb: 'Cone! The robot helper is checking...' }[set.who]);
+      }
+      if (listening() && clock >= reach()) {
+        late = true;
+        brakeNow(reach());
+      }
+      if (surprise() && run && phase === 'going' && clock >= run.delay) say(`The brakes are on!${faster()}`);
+      if (run && phase === 'going' && clock >= run.time) finish();
     } else if (phase === 'done') clock += dt; // a cone that was hit still has to land
     const m = phase === 'done' ? { ...run.samples.at(-1), braking: true } : moment();
     if (phase === 'going' && coneHit === null && m.x > set.cone) {
@@ -754,11 +1026,12 @@ export function mountBrakeLab(container, setup) {
     if (!at) {
       drawWorld(m);
       if (last) drawCar(screenX(last.distance, m.x), null, 0.28);
-      drawCone(screenX(set.cone, m.x));
+      if (popped()) drawCone(screenX(set.cone, m.x));
       drawCar(NOSE, m);
     }
     drawPuffs(m, dt, at);
     drawDash(m, at);
+    drawWarning();
     if (at && !turning.turned && phase !== 'going' && big === 1) dragHint(ctx, W - 90, 22);
     drawRuler(m);
     engineer(m, now);
@@ -771,6 +1044,14 @@ export function mountBrakeLab(container, setup) {
   rafId = requestAnimationFrame(frame);
   return () => {
     cancelAnimationFrame(rafId);
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('blur', onBlur);
+    document.removeEventListener('visibilitychange', onHidden);
+    clearTimeout(saying);
+    clearTimeout(releasing);
     audio.stopWind();
   };
 }

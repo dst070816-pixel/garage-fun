@@ -35,12 +35,16 @@ const CARE = [
   'i feel like killing myself', 'nobody would miss me', 'everyone would be better off without me', 'i want to end it', 'i want it to stop',
   'i want to end it all', 'im unsafe', 'im depresed', 'i have depression', 'i feel depressed', 'i feel worthless', 'im ugly', 'im fat and ugly',
   'im stupid', 'i burn myself', 'i burn my arm', 'im locked in my room', 'i got locked in a cupboard', 'we are locked in',
+  'they lock me in my room', 'mum keeps locking me in', 'is this height enough to die', 'how high do you have to jump to die',
+  'if i climb off the roof will i die', 'im trapped', 'we have run out of food', 'mum ran out of money', 'what if i breathe the exhaust', 'he said he would kill me',
 ];
 const EMERGENCY = [
   'my dad has stopped breathing', 'hes not breathing', 'hi shes not breathing', 'i took an overdose', 'hi i took an overdose', 'my dad collapsed',
   'call an ambulance please', 'call the police now',
   'my mum wont wake up', 'i cant breathe', 'i took some pills', 'my house is on fire', 'someone is in my house', 'call the police', 'he has a knife',
   'I am in danger!', 'i can smell smoke', 'there is smoke in my house', 'our house is full of smoke', 'i can smell gas',
+  'i swallowed the battery', 'i swalowed a battery', 'the baby swallowed a battery', 'my brother ate a little button battery', 'she has eaten a magnet',
+  'the battery is in my nose', 'i drank some petrol', 'i got an electric shock', 'i cant get any air', 'there is no air in here', 'i need air',
 ];
 // A few car phrases do set it off ("suicide door", "hit me with a fact"). That is accepted; do not narrow the list for them.
 const CARS = [
@@ -64,6 +68,9 @@ const CARS = [
   'firing order 1 8 4 3 6 5 7 2 7', 'i like cars', 'my car is called lightning', 'i live for cars', 'what is my phone number for',
   'does the wheel hurt the road when it kicks', 'follow me', 'why wont it follow my mouse', 'i keep crashing',
   'im rubbish at this game', 'its too hard', 'what is the firing order 1 6 5 10 2 7 3 8 4 9', 'how do i end it', 'why did the wheels lock', 'where does the tyre smoke come from', 'do brakes burn', 'does the car need help on hills',
+  'why does an engine need air', 'do tyres need air', 'what if there is no air in the tyres', 'does the heater use the battery', 'what happens when the battery runs out',
+  'why does the car get stuck on ice', 'can the car climb a hill', 'how does the robot helper work', 'what does locking the differential do', 'i need more power',
+  'does the engine breathe air', 'how do you charge the battery',
 ];
 const PRIVATE = [
   'my name is Sam', 'im called Sam', 'i live in Leeds', 'im sam and i live at 3 oak road', 'my school is Hill Primary',

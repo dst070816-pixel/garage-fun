@@ -822,6 +822,15 @@ class RetroAudio {
     this.tone(this.sfx(), t, 0.03, { type: 'sine', freq: 1500, freqEnd: 700, gain: 0.04, attack: 0.0005 });
   }
 
+  // Something pops up: two quick, bright notes going up.
+  playPop() {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.enabled) return;
+    const t = ctx.currentTime;
+    this.tone(this.sfx(), t, 0.12, { type: 'triangle', freq: 620, freqEnd: 900, gain: 0.3, attack: 0.001 });
+    this.tone(this.sfx(), t + 0.07, 0.2, { type: 'triangle', freq: 1240, gain: 0.25, attack: 0.001 });
+  }
+
   // Dog rings engaging: a solid low clunk plus a metallic ring.
   playShiftClunk() {
     const ctx = this.ensureContext();

@@ -1,12 +1,12 @@
-import { audio } from '../audio.js?v=11';
-import { suspensionSound } from '../suspension-sound.js?v=5';
+import { audio } from '../audio.js?v=12';
+import { suspensionSound } from '../suspension-sound.js?v=6';
 import { SuspensionRig, solveCorner, rawRoad } from '../suspension-physics.js?v=3';
 import {
   crispContext, tube, forgedArm, bushing, ballJoint, boltHead, helixSpring,
   withShadow, paintedPanel, labBackdrop, sideWheel,
 } from '../render-kit.js?v=2';
 import { drawDial } from '../gauges.js?v=1';
-import { keyIsForControl } from '../gearbox.js?v=9';
+import { keyIsForControl } from '../gearbox.js?v=10';
 import { addTurning, lab3d, dragHint } from '../turning.js?v=2';
 
 const SUSP_TYPES = {
@@ -166,7 +166,7 @@ export function mountSuspensionLab(container) {
 
   const canvas = container.querySelector('#susp-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../suspension3d.js?v=2'));
+  const model = lab3d(() => import('../suspension3d.js?v=3'));
   const look = {};
   addTurning(canvas, { x: 0, y: 0, w: 840, h: 390 }, look, { ready: () => model.ready, yaw: [-60, 60], pitch: [-7, 55] });
   const graph = container.querySelector('#susp-graph');

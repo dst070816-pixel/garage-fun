@@ -314,6 +314,266 @@ def brakes(page, url, *_):
     check(page.locator("#br-dist").inner_text() == "-", "old scores stay after a setting changes")
 
 
+def surprise(page, url, *_):
+    """The Brake Lab's surprise cone: too soon, braking by finger, key and click, no press at all, Tinker, and the robot helper."""
+    enter(page, url)
+    open_lab(page, "brake-lab")
+    page.locator(".guide-skip").click()
+    go, note = page.locator("#br-go"), page.locator("#br-note")
+    said = "document.querySelector('#br-note').textContent"
+    who = lambda name: page.locator(f'[data-who="{name}"]').click()
+
+    def cone():
+        page.wait_for_timeout(550)  # just after a stop, a press is taken for a second tap
+        go.click()
+        check(go.inner_text() == "Wait for it...", "the button says BRAKE before there is anything to brake for")
+        for _ in range(300):
+            if "Cone!" in note.inner_text():
+                check(go.inner_text() == "BRAKE!", "the button does not become the brake")
+                return
+            page.wait_for_timeout(20)
+        raise AssertionError("the cone never pops up")
+
+    def parts():
+        return [float(n) for n in re.findall(r"[\d.]+", page.locator("#br-dist").inner_text())]
+
+    def end():
+        page.wait_for_timeout(550)
+        if go.inner_text() == "Skip to the end":
+            go.click()
+        check(go.inner_text() == "Go again", f"the stop does not finish: {note.inner_text()}")
+
+    check(not page.locator("#sl-brthink").is_visible(), "Thinking Time shows when nobody is thinking")
+    who("you")
+    check(page.locator("#sl-brcone").input_value() == "60", "no room to think before the cone")
+    go.click()
+    page.wait_for_timeout(700)
+    go.click()
+    check("Too soon" in note.inner_text() and go.inner_text() == "Go!", f"a false start is not caught: {note.inner_text()}")
+
+    cone()
+    go.click()  # one press brakes, and does not also skip to the end
+    check(go.inner_text() == "Skip to the end", "braking also skips the stop")
+    end()
+    rolled, braking, total = parts()
+    check(0 < rolled < 60 and abs(rolled + braking - total) < 0.11, f"the parts do not add up: {rolled} {braking} {total}")
+    check("You pressed" in note.inner_text() and "move your foot" in note.inner_text(), note.inner_text())
+
+    for key in ("Space", "Enter"):
+        cone()
+        go.press(key)
+        check(go.inner_text() == "Skip to the end", f"{key} does not brake, or skips the stop too")
+        end()
+    # a brake held down, tapped twice, or pressed with a shortcut
+    page.locator("#br-road").select_option("ice")  # a long stop, so it cannot finish by itself
+    for key in ("Space", "Enter"):
+        cone()
+        go.focus()
+        for _ in range(6):  # the second and later ones are repeats
+            page.keyboard.down(key)
+            page.wait_for_timeout(120)
+        check(go.inner_text() == "Skip to the end", f"holding {key} skips the stop")
+        page.keyboard.up(key)
+        page.wait_for_timeout(50)
+        check(go.inner_text() == "Skip to the end", f"letting go of {key} skips the stop")
+        end()
+    cone()
+    go.dblclick()
+    check(go.inner_text() == "Skip to the end", "a second tap skips the stop")
+    end()
+    page.locator("#br-road").select_option("dry")
+    page.wait_for_timeout(550)
+    go.click()
+    page.wait_for_timeout(700)
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Control+KeyS")
+    check("Too soon" not in note.inner_text(), "a browser shortcut brakes")
+    page.locator('[data-who="line"]').click()
+    who("you")
+
+    cone()
+    page.wait_for_timeout(400)
+    page.evaluate("""() => { const end = performance.now() + 500; while (performance.now() < end); }""")  # a very slow device
+    go.click()
+    took = float(re.search(r"after ([\d.]+) s", note.inner_text() if "after" in note.inner_text() else (end() or note.inner_text())).group(1))
+    check(took > 0.85, f"a slow device makes the player look quicker: {took}")
+
+    cone()
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Space")
+    check(go.inner_text() == "Skip to the end", "Space does not brake when nothing has focus")
+    end()
+    cone()
+    page.evaluate("document.querySelector('#br-go').click()")  # as a screen reader does
+    check(go.inner_text() == "Skip to the end", "a plain click does not brake")
+    end()
+
+    cone()  # and nobody presses
+    wait_until(page, f"{said}.includes('brakes are on')", True, "the car never stops by itself")
+    end()
+    check("Nobody pressed" in note.inner_text() and "Bonk" in note.inner_text(), note.inner_text())
+    check(abs(parts()[0] - 60) < 0.6, f"the brakes did not go on at the cone: {parts()}")
+
+    who("tinker")
+    page.locator("#sl-brthink").press("End")
+    go.click()
+    end()
+    check("Tinker pressed after 3.0 s" in note.inner_text() and abs(parts()[0] - 66.7) < 0.1, note.inner_text())
+    who("aeb")
+    go.click()
+    end()
+    check("before the cone" in note.inner_text() and "only a backup" in note.inner_text(), note.inner_text())
+    page.locator("#br-road").select_option("ice")
+    go.click()
+    end()
+    check("Bonk" in note.inner_text() and "The driver must look ahead" in note.inner_text(), note.inner_text())
+    who("line")
+    check("Last time" not in note.inner_text(), "compares stops measured from different places")
+
+    # with less motion the cone still pops up, and braking goes straight to the answer
+    page.locator("#back-btn").click()
+    page.emulate_media(reduced_motion="reduce")
+    open_lab(page, "brake-lab")
+    who("you")
+    cone()
+    go.dblclick()
+    check(go.inner_text() == "Go again" and "You pressed" in note.inner_text(), f"less motion: {note.inner_text()}")
+
+
+def differential(page, url, *_):
+    """The differential: corners, one wheel on ice, each kind of gears, and back to the joints."""
+    enter(page, url)
+    open_lab(page, "drivetrain-joints")
+    page.locator(".guide-skip").click()
+    pick, note = page.locator("#jnt-type"), page.locator("#df-note")
+    check(page.locator("#jnt-canvas").is_visible() and page.locator("#df-canvas").count() == 0, "the differential loads before anyone asks for it")
+    pick.select_option("diff")
+    check(page.locator("#df-canvas").is_visible() and not page.locator("#jnt-canvas").is_visible(), "the joint does not make way")
+    turns = lambda: [float(page.locator(f"#df-{n}").inner_text().split()[0]) for n in ("left", "right", "ring")]
+    gears = lambda name: page.locator(f'[data-gears="{name}"]').click()
+
+    left, right, ring = turns()
+    check(left > right and abs(left + right - 2 * ring) < 0.11, f"turning right: {left} {right} {ring}")
+    page.locator("#sl-dfsteer").press("Home")
+    left, right, ring = turns()
+    check(left < right and abs(left + right - 2 * ring) < 0.11, f"turning left: {left} {right} {ring}")
+    check("left" in page.locator("#sl-dfsteer").get_attribute("aria-valuetext"), "the steering slider has no readable value")
+    gears("locked")
+    left, right, ring = turns()
+    check(left == right == ring and "fight" in note.inner_text(), note.inner_text())
+
+    page.locator("#sl-dfsteer").fill("0")
+    gears("open")
+    page.locator("#df-road-l").select_option("ice")
+    left, right, ring = turns()
+    check(right == 0 and abs(left - 2 * ring) < 0.11 and "Stuck" in note.inner_text(), f"one wheel on ice: {left} {right} {ring}")
+    for name in ("lsd", "locked"):
+        gears(name)
+        check("climbs" in note.inner_text(), f"{name}: {note.inner_text()}")
+    page.locator("#df-road-r").select_option("snow")
+    page.locator("#sl-dfhill").fill("12")
+    gears("open")
+    check("Even Locked" in note.inner_text(), f"offers Locked when it cannot help: {note.inner_text()}")
+    page.locator("#sl-dfhill").fill("8")
+    page.locator("#df-road-r").select_option("ice")
+    check("Both wheels spin" in note.inner_text(), note.inner_text())
+
+    page.locator(".turn-btns").get_by_role("button", name="Turn left").last.wait_for()
+    before = page.evaluate("document.querySelector('#df-canvas').toDataURL()")
+    page.wait_for_timeout(300)
+    check(page.evaluate("document.querySelector('#df-canvas').toDataURL()") != before, "nothing turns")
+    page.locator("#df-more summary").click()
+    check(page.locator("#df-bars .is-short").count() == 3, "the bars do not show all three stuck")
+    page.set_viewport_size({"width": 320, "height": 640})
+    no_sideways_scroll(page, "the differential")
+    pick.select_option("rzeppa")
+    check(page.locator("#jnt-canvas").is_visible() and not page.locator("#df-canvas").is_visible(), "the joints do not come back")
+
+
+def trip(page, url, *_):
+    """The Battery Trip Lab: run out, slow down on the way, a new trip, the mountain, and less motion."""
+    enter(page, url)
+    open_lab(page, "battery-trip")
+    page.locator(".guide-skip").click()
+    go, note = page.locator("#bt-go"), page.locator("#bt-note")
+    left = lambda: float(re.search(r"\d+", page.locator("#bt-left").inner_text()).group())
+
+    def end():
+        go.click()
+        go.click()  # skip to the end
+        check(go.inner_text() == "Go again", "the trip does not finish")
+
+    end()
+    check("Out of charge" in note.inner_text() and left() == 0, f"110 km/h should run out: {note.inner_text()}")
+    page.locator("#sl-btspeed").fill("80")
+    check(go.inner_text() == "Go!" and left() == 80, "a new setting does not start a new trip")
+    end()
+    check("You made it" in note.inner_text() and "Last time" in note.inner_text(), note.inner_text())
+    slow = left()
+
+    page.locator("#sl-btspeed").fill("110")
+    go.click()
+    page.wait_for_timeout(1500)
+    page.locator("#sl-btspeed").fill("70")
+    check(go.inner_text() == "Skip to the end" and 40 < left() < 80, f"changing speed on the way starts again: {left()}")
+    go.click()
+    check("You made it" in note.inner_text() and left() < 60, "slowing down on the way does not save the trip")
+    go.click()
+    page.locator("#sl-bttemp").fill("-10")
+    check(go.inner_text() == "Go!", "other settings do not start a new trip")
+
+    page.locator("#sl-bttemp").fill("15")
+    page.locator("#sl-btspeed").fill("80")
+    page.locator("#sl-btmountain").press("End")
+    end()
+    check("kWh back" in note.inner_text() and left() < slow, note.inner_text())
+    caught = left()
+    page.locator('[data-regen="off"]').click()
+    end()
+    check(left() < caught, "catching energy makes no difference")
+
+    # a whole trip in real time gives the same answer as skipping
+    page.locator("#sl-btspeed").fill("130")
+    page.locator("#sl-btdistance").press("Home")
+    end()
+    skipped = left()
+    go.click()
+    for _ in range(250):
+        if go.inner_text() == "Go again":
+            break
+        page.wait_for_timeout(100)
+    check(go.inner_text() == "Go again" and left() == skipped, f"skipping changes the answer: {left()} {skipped}")
+    page.locator("#bt-more summary").click()
+    page.locator("#sl-btspeed").fill("20")
+    page.wait_for_timeout(400)
+    go.click()
+    first = page.locator("#bt-bars").inner_text()
+    page.wait_for_timeout(1500)
+    check(page.locator("#bt-bars").inner_text() != first and "leaving the battery" in page.locator("#bt-power").inner_text(), "More numbers stands still during a trip")
+    page.locator("#bt-pause").click()
+    page.wait_for_timeout(100)
+    stood = page.locator("#bt-time").inner_text()
+    page.wait_for_timeout(500)
+    check(page.locator("#bt-time").inner_text() == stood and "Paused" in note.inner_text(), "Pause does not stop the trip")
+    page.locator("#bt-pause").click()
+    page.wait_for_timeout(500)
+    check(page.locator("#bt-time").inner_text() != stood, "Carry on does not carry on")
+    go.click()
+    check(not page.locator("#bt-pause").is_visible(), "Pause stays when the trip is over")
+    wait_until(page, "document.querySelectorAll('#bt-bars .df-bar').length > 4", True, "no energy bars")
+    page.set_viewport_size({"width": 320, "height": 640})
+    no_sideways_scroll(page, "the battery numbers")
+
+    page.locator("#back-btn").click()
+    page.emulate_media(reduced_motion="reduce")
+    open_lab(page, "battery-trip")
+    go.click()
+    page.wait_for_timeout(500)
+    check(go.inner_text() == "Skip to the end" and page.locator("#bt-pause").is_visible(), "less motion: no time to change Speed")
+    go.click()
+    check(go.inner_text() == "Go again", "less motion: the trip does not finish")
+
+
 def share(page, url, *_):
     """The engineer's panel, the data file, and a link that brings the same setup back."""
     enter(page, url + "?name=sam#brake-lab?road=wet&speed=95&push=60&balance=50&cone=90&abs=off&road=lava&name=sam")
@@ -371,7 +631,7 @@ def flat(page, url, *_):
     """A device without 3D gets the flat pictures, and no buttons that do nothing."""
     page.add_init_script("{ const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return /webgl/.test(kind) ? null : get.call(this, kind, ...a); }; }")
     enter(page, url)
-    for lab, change in (("wind-tunnel", lambda: page.locator("#sl-wind").press("End")), ("brake-lab", lambda: page.locator("#br-go").click())):
+    for lab, change in (("wind-tunnel", lambda: page.locator("#sl-wind").press("End")), ("brake-lab", lambda: page.locator("#br-go").click()), ("battery-trip", lambda: page.locator("#bt-go").click())):
         open_lab(page, lab)
         page.locator(".guide-skip").click()
         page.wait_for_timeout(1500)
@@ -381,6 +641,14 @@ def flat(page, url, *_):
         page.wait_for_timeout(300)
         check(picture(page) != before, f"{lab}: the flat picture does not move")
         page.locator("#back-btn").click()
+    open_lab(page, "drivetrain-joints")
+    page.locator(".guide-skip").click()
+    page.locator("#jnt-type").select_option("diff")
+    page.wait_for_timeout(500)
+    turn = "document.querySelector('#df-canvas').toDataURL()"
+    before = page.evaluate(turn)
+    page.wait_for_timeout(300)
+    check(page.evaluate(turn) != before, "the flat differential does not turn")
 
 
 def job(name, browser, shots, root):
@@ -401,7 +669,7 @@ def job(name, browser, shots, root):
         page.on("request", lambda r: problems.append(f"contacts another server: {r.url[:80]}") if not r.url.startswith((url, "data:", "blob:")) else None)
         page.on("response", lambda r: problems.append(f"{r.status} for {r.url}") if r.status >= 400 else None)
         try:
-            {"shell": shell, "touch": touch, "keyboard": keyboard, "flat": flat, "brakes": brakes, "share": share}.get(name, play)(page, url, name, shots, browser)
+            {"shell": shell, "touch": touch, "keyboard": keyboard, "flat": flat, "brakes": brakes, "surprise": surprise, "differential": differential, "trip": trip, "share": share}.get(name, play)(page, url, name, shots, browser)
         except Exception as err:  # a failed step should not hide the console errors that explain it
             problems.append(str(err).split("Call log")[0].strip())
         window.close()
@@ -410,7 +678,7 @@ def job(name, browser, shots, root):
 
 
 def main():
-    names = ["shell", "touch", "keyboard", "flat", "brakes", "share", *LABS]
+    names = ["shell", "touch", "keyboard", "flat", "brakes", "surprise", "differential", "trip", "share", *LABS]
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--browser", choices=["chromium", "webkit", "firefox"], action="append")
     ap.add_argument("--only", choices=names, action="append")

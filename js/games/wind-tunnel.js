@@ -1,4 +1,4 @@
-import { audio } from '../audio.js?v=11';
+import { audio } from '../audio.js?v=12';
 import {
   crispContext, labBackdrop, sideCarBody, sideWheel, helixSpring, groundShadow, boltHead, glowStroke,
 } from '../render-kit.js?v=2';
@@ -102,7 +102,7 @@ export function mountWindTunnel(container) {
 
   const canvas = container.querySelector('#aero-canvas');
   const ctx = crispContext(canvas);
-  const model = lab3d(() => import('../tunnel3d.js?v=2'));
+  const model = lab3d(() => import('../tunnel3d.js?v=3'));
   const look = {};
   const frame = { x: 0, y: 0, w: 840, h: 400 };
   addTurning(canvas, frame, look, { ready: () => model.ready, yaw: [-70, 100], pitch: [-7, 50] });

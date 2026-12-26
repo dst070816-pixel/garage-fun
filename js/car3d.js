@@ -351,7 +351,7 @@ function paintSkin(kind, color, s) {
 }
 
 // Returns { group, body, wheels: [front, rear pairs], set({ lip, wingDeg, ride, spin }), dispose, size }
-export function buildCar(kind, { color, wb, ride = [0, 0], wing: wingAt }) {
+export function buildCar(kind, { color, wb, ride = [0, 0], wing: wingAt, electric = false }) {
   const owned = [];
   const own = (m) => { owned.push(m); return m; };
   const group = new THREE.Group();
@@ -434,7 +434,7 @@ export function buildCar(kind, { color, wb, ride = [0, 0], wing: wingAt }) {
       part(fins, carbon, body);
     }
     const pipes = { hatch: [[560, 250]], coupe: [[520, 285], [410, 285]], gt3: [[110, 420]], lmp: [] }[kind];
-    if (pipes.length) part(both(pipes.map(([z, y]) => lathe([[44, 0], [44, 150], [38, 150], [38, 0]], 28).rotateZ(-PI / 2).translate(s.x1 - 110, y, z))), gl.mats.polished, body);
+    if (pipes.length && !electric) part(both(pipes.map(([z, y]) => lathe([[44, 0], [44, 150], [38, 150], [38, 0]], 28).rotateZ(-PI / 2).translate(s.x1 - 110, y, z))), gl.mats.polished, body);
     // rear wing, at the place the maths uses
     if (wingAt && kind !== 'coupe') {
       const wx = -wb / 2 + wingAt.x * wb;

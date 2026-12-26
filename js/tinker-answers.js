@@ -4,12 +4,14 @@
 //   say    = normal answer      simple = "Make it simpler"      more = "Tell me more"
 //   tryIt  = optional thing to do in the game (must match a real control)
 // keywords: comma separated; phrases count for more than single words.
+//   A word a child could use about themselves (stuck, cold, battery, climb, lock...) must be a phrase about the car, such as "stuck on ice".
+//   On its own it gives "im stuck in my room" a cheerful answer about cars. Add such sentences to tests/tinker.test.js.
 //
 // The chat window (tinker.js) only uses the brain interface at the bottom of this file:
 //   suggest(ctx) -> [{ id, question }]    ask({ text | id, level, ctx }) -> Promise<reply>
 // so another answer source can replace createBuiltInBrain() without touching the window.
 
-import { JUST_IN_CASE, safetyReply, soundsPersonal } from './tinker-safety.js?v=1';
+import { JUST_IN_CASE, safetyReply, soundsPersonal } from './tinker-safety.js?v=2';
 
 const q = (id, question, keys, a) => ({ id, question, keys: keys.split(',').map((k) => k.trim()), ...a });
 
@@ -50,9 +52,9 @@ export const TINKER = {
         more: "Your foot pushes on a liquid called brake fluid, and the liquid carries the push along pipes to every wheel. Rubbing the disc turns the car's speed into heat. Rub your hands together fast and you'll feel the same thing! Racing brakes can get so hot that they glow orange.",
       }),
       q('parts', 'What are all these games about?', 'games about,all the games,what are these,what is this website,this site', {
-        say: "Each game is one part of a real car. There's bouncing (suspension), power (engines), spinning shafts (drivetrain), air (the wind tunnel), tuning (the dyno) and stopping (the brakes).",
+        say: "Each game is one part of a real car. There's bouncing (suspension), power (engines), spinning shafts (drivetrain), air (the wind tunnel), tuning (the dyno), stopping (the brakes) and electric driving (the battery trip).",
         simple: "Every game shows you a different bit inside a car.",
-        more: "The Suspension Lab keeps tyres on bumpy roads. The Engine Sim lets you work the pedals and gears. Iconic Engines has ten famous engines to rev. The Wind Tunnel shows how air pushes on cars. The Dyno measures how strong an engine is. The Drivetrain Lab shows joints that can bend while they spin. The Brake Lab shows how far a car needs to stop.",
+        more: "The Suspension Lab keeps tyres on bumpy roads. The Engine Sim lets you work the pedals and gears. Iconic Engines has ten famous engines to rev. The Wind Tunnel shows how air pushes on cars. The Dyno measures how strong an engine is. The Drivetrain Lab shows joints that can bend while they spin, and the gears that share the engine between two wheels. The Brake Lab shows how far a car needs to stop. The Battery Trip Lab shows how far an electric car can go.",
       }),
       q('engineer', 'What does an engineer do?', 'engineer,engineers,job,mechanic', {
         say: "Engineers work out how to make things, and then how to make them better. They have an idea, test it, see what goes wrong, and try again. That's just what you do in these games!",
@@ -366,6 +368,54 @@ export const TINKER = {
     ],
   },
 
+  'battery-trip': {
+    hello: "Bzzz! Ask me about electric cars, and how to make a battery last.",
+    questions: [
+      q('bt-fast', 'Why does going faster use more battery?', 'faster,speed,going fast,battery run out,battery runs out,run out of charge,run out of battery,push of the air,air push,air resistance,drag,wind resistance', {
+        say: "Because of the air! The car has to push it out of the way. Go twice as fast and the air pushes back FOUR times as hard. So every kilometre costs more energy.",
+        simple: "Air pushes back much harder when you go fast. That eats the battery!",
+        more: "The push of the air is called drag. It grows with the speed squared. The power to beat it grows with the speed cubed, so twice as fast needs eight times the power! But the trip is over in half the time, so each kilometre costs four times the drag energy, not eight. Tyres cost about the same for each kilometre at any speed.",
+        tryIt: 'Watch Energy for each km while you slide Speed from 60 to 120.',
+      }),
+      q('bt-cold', 'Why does cold weather make it go less far?', 'cold weather,cold day,cold air,cold battery,when its cold,in winter,winter range,freezing weather,car heater,heater use,heater using,outside temperature,hot weather,hot day,air conditioning', {
+        say: "The heater needs energy, and it comes from the same battery as the motor. Cold air is also thicker, so it's harder to push through.",
+        simple: "Keeping you warm uses up some of the battery.",
+        more: "A petrol engine makes lots of spare heat, so warming the inside is nearly free. An electric car makes very little, so it must use the battery. Some have a heat pump, which moves heat instead of making it and uses less. Real batteries also give less energy when they're cold. This lab leaves that part out, so real winter range is even shorter.",
+        tryIt: 'Slide Outside Temperature to 0 and compare Can Still Go at 30 and at 110 km/h.',
+      }),
+      q('bt-regen', 'How can a car put energy back?', 'regen,regenerative,regenerative braking,catch energy,downhill,generator,put energy back,fill up', {
+        say: "An electric motor works both ways! Give it electricity and it turns the wheels. Let the wheels turn it, and it makes electricity. That slows the car down and fills the battery a little.",
+        simple: "Going downhill, the wheels spin the motor and it makes electricity!",
+        more: "It's called regenerative braking. You never get everything back, because the motor, the electronics and the battery all lose a bit as heat. In this lab 75% of the braking energy gets back. That's a typical sort of figure, not a maker's own. Going down a steep hill slowly gives back the most, because less is lost to the air.",
+        tryIt: 'Slide Mountain to 1500 m, and watch POWER go below 0 on the way down.',
+      }),
+      q('bt-kwh', 'What is a kilowatt-hour?', 'kwh,kilowatt hour,kilowatt-hour,watt hour,wh,kilowatt,kw,energy,power,how big is the battery', {
+        say: "It's an amount of energy, like a litre is an amount of water. This car's battery holds 60 kilowatt-hours (kWh) when it's full.",
+        simple: "It tells you how much energy is in the battery.",
+        more: "Power is how fast you use energy, measured in kilowatts (kW). Use 1 kW for one hour and you've used 1 kWh. That's 3.6 million joules. A 2 kW kettle would have to boil for 30 hours to use as much energy as this full battery! Divide the battery by the energy for each km and you get the range.",
+        tryIt: 'Open More numbers to see how many kilowatts each thing needs.',
+      }),
+      q('bt-best', 'What is the best speed?', 'best speed,slowest,go slowly,drive slowly,go slower,furthest,range,far can it go,far can the car go,how far on one battery', {
+        say: "To go as far as possible, quite slow! About 35 km/h on a mild day in this lab. But not super slow, because the lights, computers and heater use energy all the time.",
+        simple: "Slow goes further. But not as slow as a snail!",
+        more: "Two things pull against each other. Go faster and the air costs more for each kilometre. Go slower and the heater and electronics run for longer. The best speed is where those two balance, and it's higher on a cold day. Of course nobody drives at 35 on a motorway! Going at a safe, steady speed is what matters on a real road.",
+        tryIt: 'Open More numbers and find the top of the graph. Then make it cold and look again.',
+      }),
+      q('bt-electric', 'How is an electric car different?', 'electric,electric car,ev,electric motor,motor,car battery,battery work,battery made,the battery last,charge the battery,petrol,exhaust,charger,charging', {
+        say: "It has a big battery and an electric motor instead of petrol and an engine. Nothing burns, so there's no exhaust pipe. When it gets low, a grown-up plugs it in to charge.",
+        simple: "It runs on a battery, like a giant toy car!",
+        more: "The motor wastes very little: here 88% of the energy sent to the motor reaches the wheels. A petrol engine turns most of its fuel into heat instead. But petrol carries far more energy for its weight than a battery does, so electric cars have to be careful with theirs. That's why their shape is made to slip through the air.",
+        tryIt: 'Turn the picture round and look for the exhaust pipe. There is none!',
+      }),
+      q('bt-hill', 'Does a mountain use a lot of energy?', 'mountain,up a hill,up hills,climb a hill,climb hills,climb the hill,climb a mountain,uphill', {
+        say: "Yes! Lifting a heavy car up high takes a lot of energy. But it isn't all lost. The car gets some of it back on the way down.",
+        simple: "Up costs lots. Down gives some back!",
+        more: "The energy is mass x gravity x height. For this 1,800 kg car, 1,000 metres takes about 5 kWh, before the motor's own losses. Coming down, the hill first helps the car push through the air, and only what's left over can go back into the battery.",
+        tryIt: 'Try the same trip with the mountain at 0 and at 1500 m.',
+      }),
+    ],
+  },
+
   'brake-lab': {
     hello: "Screeech! Ask me how cars stop, and why it takes so far.",
     select: '#br-road',
@@ -418,7 +468,13 @@ export const TINKER = {
         say: "It's how far the car goes before the driver's foot even reaches the brake! You have to see the danger, decide to stop and move your foot. All that time, the car is still going at full speed.",
         simple: "It's how far you go while your brain says 'STOP!'",
         more: "The Highway Code uses one foot, about 30 centimetres, for each mile an hour. That's about two thirds of a second. Lots of people need longer, especially if they're tired or looking at a phone. Its braking distances are longer than this lab's too, because our car has good tyres, good brakes and a perfect road.",
-        tryIt: 'Slide Speed up and watch the Highway Code number. The first part is thinking, the second is braking.',
+        tryIt: 'Choose You press, then Go! The purple part of the road is how far you went before the brakes came on. With a real pedal it would be further.',
+      }),
+      q('br-aeb', 'Can a car brake by itself?', 'robot helper,robot brake,car brake itself,brake by itself,aeb,automatic braking,automatic emergency braking,emergency braking,time to collision,ttc', {
+        say: "Yes, lots of newer cars can! Sensors watch the road ahead. If the car is about to hit something and the driver hasn't braked, it can brake by itself. But it can miss things, and it can't always stop in time. It's only a backup, so the driver must always look.",
+        simple: "Some cars can brake by themselves. But the driver still has to look!",
+        more: "It's called automatic emergency braking, or AEB. Engineers use time to collision: the gap divided by how fast it's closing. Our helper checks for 0.3 seconds, then brakes once there are only 1.5 seconds left. Those are our own numbers, because makers rarely publish their exact settings. Real ones usually warn the driver first, too. Why not brake sooner? Because it might brake hard for nothing, and that's dangerous too. And it can't beat the grip of the tyres: at 80 km/h even a perfect stop needs about 1.1 seconds of warning on our dry road, and about 11 on ice.",
+        tryIt: 'Choose Robot helper and press Go! Then pick Ice and try again.',
       }),
       q('br-front', 'Why do the front brakes work harder?', 'front brakes,front wheels,nose,dive,dips,weight,weight transfer,balance', {
         say: "When you brake, the car tips forwards a little, just like you do. That presses the front tyres down harder, so they get more grip and can do more of the stopping.",
@@ -661,6 +717,12 @@ export const TINKER = {
         more: "When the back axle goes over a bump, it moves up and down, so the driveshaft has to change length. Without this, it would get jammed or pull out! There's a normal universal joint on the end too, so you still get a speed wobble when it's bent.",
         tryIt: 'Move the Axial Plunge slider in and out.',
       }),
+      diff: q('p-diff', 'How does a differential work?', 'differential,diff,ring gear,bevel gear,spider gear,two wheels', {
+        say: "In a corner, the outside wheel has further to go than the inside one. The differential is a clever box of gears that turns both wheels, but lets one go faster than the other.",
+        simple: "It lets one wheel turn faster than the other, so the car can go round corners.",
+        more: "The engine turns the big ring gear (or crown wheel), and that carries a case round with it. Inside, small gears (spider gears, or planet gears) sit between the gears of the two wheels (side gears, or sun gears). Going straight, the small gears just ride round. In a corner they spin too, so one wheel gains exactly what the other loses. That's why left speed + right speed is always twice the ring gear's speed.",
+        tryIt: 'Pick Differential, slide Steering and watch the small yellow gears.',
+      }),
     },
     questions: [
       q('drivetrain', 'What is a drivetrain?', 'drivetrain,drive train,driveshaft,drive shaft,axle,what is this', {
@@ -680,6 +742,18 @@ export const TINKER = {
         more: "It happens in a simple universal joint because its cross tips as it goes round. Sometimes that gives the second shaft extra speed, and sometimes less. The number shows how big the change is. At 0 degrees there's none at all, and it grows quickly as you bend more.",
         tryIt: 'Pick the Universal Joint and compare 10 degrees with 40 degrees.',
       }),
+      q('df-stuck', 'Why does one wheel on ice get a car stuck?', 'car stuck,car get stuck,car gets stuck,stuck on ice,stuck in mud,stuck in snow,wheel stuck,one wheel,one wheel on ice,wheel spin,wheelspin,spinning wheel,wheel on ice,open differential', {
+        say: "An open differential always turns both wheels equally hard. Ice can only take a tiny push before the wheel spins, so the other wheel gets only a tiny push too, even on a good dry road.",
+        simple: "The slippy wheel spins, and the grippy wheel gets hardly any push!",
+        more: "The most it can pull is two times the grip of the wheel that slips. In this lab, with one wheel on ice, that's about 0.7 kilonewtons, but the 8% hill needs about 1.35. On flat ground the car could still creep away. Many cars now help by braking the spinning wheel, and that sends more push to the other one.",
+        tryIt: 'Pick Differential, choose Ice for the left wheel, then try Open and Locked.',
+      }),
+      q('df-lock', 'What does locking the differential do?', 'lock the diff,lock the differential,locked diff,locked differential,locking diff,locking the differential,locked gears,lock both wheels,diff lock,limited slip,limited-slip,lsd,torque bias', {
+        say: "It joins both wheels together, so they must turn at the same speed. Then a wheel with good grip can push, even if the other one is on ice. But in a corner on a dry road the tyres fight each other.",
+        simple: "Both wheels turn together. Good in mud, bad in corners!",
+        more: "A limited-slip differential is in between. It still lets the wheels turn at different speeds, but it can turn the grippy wheel harder than the slippy one. How many times harder is called the torque bias ratio. Ours is 3, a typical figure. In this lab, if a wheel has no grip at all, 3 times nothing is still nothing! Many real ones have springs inside, so they still give a little push.",
+        tryIt: 'Lock it, pick dry roads and slide Steering. How far do the tyres have to slide?',
+      }),
       q('cv', 'What does CV mean?', 'cv,cv joint,constant velocity,velocity', {
         say: "CV means 'constant velocity'. That's a fancy way to say 'always the same speed'. Whatever speed goes in comes out, even when the joint is bent.",
         simple: "CV means the same speed on both sides. No wobble!",
@@ -697,9 +771,10 @@ export const TINKER = {
 };
 
 // ---------- small talk (typed only) ----------
+const WHO_ARE_YOU = /\b(who|what) are you\b(?! (doing|made))|\byour name\b|\bare you (a |an )?(real|robot|human|person|ai|bot|computer|alive)\b/;
 const SMALL_TALK = [
   [/^(hi|hiya|hello|hey|yo)\b/, "Hi! Tap a question, or type one about cars."],
-  [/\b(who|what) are you\b|\byour name\b|\bare you (real|a robot|human|ai)\b/, "I'm Tinker! I'm a gear who lives in this garage. I'm not a real person. I know a bunch of answers about the games here, but I don't know everything."],
+  [WHO_ARE_YOU, "I'm Tinker! I'm a gear who lives in this garage. I'm not a real person. I know a bunch of answers about the games here, but I don't know everything."],
   [/^(thanks|thank you|thx|ta|cool|wow|awesome|nice|ok|okay)\b/, "Any time! What do you want to know next?"],
   [/^(bye|goodbye|see ya)\b/, "Bye! Have fun in the garage!"],
   [/\bjoke\b/, "Why did the gear go to bed early? It was worn out!"],
@@ -763,7 +838,8 @@ export function createBuiltInBrain() {
       if (last && /^(simpler|make it simpler|easier|i dont (get|understand)( it| that)?|huh|what)$/.test(t)) return reply(last, 'simple');
       if (last && /^(more|tell me more|go on|why|keep going|bigger answer)$/.test(t)) return reply(last, 'more');
       const raw = text.toLowerCase().replace(/’/g, "'").trim();
-      const e = match(text, ctx);
+      const aboutHim = WHO_ARE_YOU.test(raw); // comes first: "are you a robot" must never get an answer about robots in cars
+      const e = aboutHim ? null : match(text, ctx);
       const chat = !e && SMALL_TALK.find(([re]) => re.test(raw));
       const found = e ? reply(e, level) : chat ? { text: chat[1] } : null;
       // the word list misses things, so anything that sounds like home or feelings also gets the way to find help
